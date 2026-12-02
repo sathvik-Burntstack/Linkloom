@@ -1,7 +1,7 @@
 /* Bid form (#bid-<id>): a bid slip with live payout receipt, every validation, final summary sheet.
-   Sending needs verified KYC; the draft survives the KYC detour in LLD_DATA.bidDrafts. Owner: Builder B.
-   C10 trial (flags.js BID_BEFORE_KYC): the bid is sent without the ID check, which is asked for once a brand accepts.
-   TODO(backend): accept bids from unverified creators; block payout until the ID check is approved.
+   Sending needs the basic profile (photo, UPI ID: core/profile-gate.js), not the ID check, which is optional since
+   2026-12-02 (flags.js). The draft survives the detour in LLD_DATA.bidDrafts. Owner: Builder B.
+   TODO(backend): accept bids from unverified creators (until then a KYC_REQUIRED answer falls back to #kyc).
    React screen (see src/shared/react/view.jsx). The price and views boxes stay uncontrolled: they regroup the digits
    as you type (Indian grouping) and keep the caret where it was, counted from the right. */
 import { BrandChip, Glyph, StatusPill } from "../../ui/brief-card";
@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { BID_BEFORE_KYC } from "../../flags";
 import { openKyc } from "../../core/kyc-gate";
+import { needProfile, profileGaps } from "../../core/profile-gate";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 
 const L = window.LLD;
@@ -125,6 +126,13 @@ function Review({ j, d, price, pd, views, why, maxDate, save, close }) {
   const send = () => {
     if (LLD_DATA.kyc.status !== "verified" && !BID_BEFORE_KYC)
       return setErr("Verify your ID before sending.");
+    /* a bid needs the basic profile (photo, UPI ID); the form can be reached by its link, past the Bid gate */
+    if (profileGaps().length) {
+      save();
+      close(true);
+      needProfile("#bid-" + j.id, "send this bid");
+      return;
+    }
     if (!navigator.onLine)
       return setErr("You are offline. Your bid is saved here; send it when you are back online.");
     flushSync(() => setBusy(true));
@@ -242,13 +250,7 @@ function Review({ j, d, price, pd, views, why, maxDate, save, close }) {
         <Icon n="info" />
         You can withdraw until the brand accepts. Once accepted, the price and post date are locked.
       </p>
-      {ok && later ? (
-        <p className="bid-rv-kyc is-ok">
-          <Icon n="info" />
-          No ID check needed to send. If the brand accepts, you verify your ID once (about 4 minutes) to
-          start.
-        </p>
-      ) : ok ? (
+      {ok && later ? null : ok ? (
         <p className="bid-rv-kyc is-ok">
           <Icon n="check" />
           ID verified

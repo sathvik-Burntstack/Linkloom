@@ -51,25 +51,9 @@
   opacity: 1;
   transform: none;
 }
+/* the photo: a squircle that opens the full photo (PhotoFrame, shared/react/photo-viewer.css) */
 .profile-photo {
-  display: grid;
-  place-items: center;
-  width: 176px;
-  height: 176px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--ll-coral);
-  color: var(--ll-ink-text);
-  box-shadow: var(--ll-shadow-pin);
-}
-.profile-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.profile-photo span {
-  font: 400 96px/1 var(--ll-display);
-  transform: translateY(-4px);
+  --phv-size: 224px;
 }
 .profile-id {
   display: flex;
@@ -717,11 +701,7 @@
     inset: -12px -8px;
   }
   .profile-photo {
-    width: 104px;
-    height: 104px;
-  }
-  .profile-photo span {
-    font-size: 60px;
+    --phv-size: 152px;
   }
   .profile-name {
     font-size: 48px;

@@ -11,6 +11,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { kycWaitText } from "../../core/kyc-gate";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { PhotoFrame } from "@/shared/react/photo-viewer";
 import { openEdit } from "./profile-edit";
 
 const LLD = window.LLD,
@@ -21,11 +22,11 @@ const NS = <span className="profile-nums-ns">Not shared</span>;
 const href = u => (/^https?:\/\//i.test(u) ? u : "https://" + u);
 const PLAT = { instagram: ["Instagram", "ig", "Followers"], youtube: ["YouTube", "yt", "Subscribers"] };
 const STATUS = {
-  not_started: ["pill-paper", "Not started", "Verify before your first bid"],
+  not_started: ["pill-paper", "Optional", "Not needed to bid or get paid"],
   in_progress: ["pill-info", "In progress", "Pick up where you left off"],
   under_review: ["pill-info", "Under review", "Usually within 2 hours"],
-  verified: ["pill-ok", "Verified", "You can bid on any collab"],
-  action_needed: ["pill-warn", "Action needed", "Fix one detail to keep bidding"],
+  verified: ["pill-ok", "Verified", "Your ID is checked"],
+  action_needed: ["pill-warn", "Action needed", "Fix one detail to finish it"],
   rejected: ["pill-err", "Rejected", "Try again with a different ID"],
 };
 const initial = n => (String(n || "").trim()[0] || "?").toUpperCase();
@@ -103,8 +104,10 @@ function Profile({ brand, setBrand, edit }) {
   const kn = k.status === "under_review" ? "We're checking · " + kycWaitText(k) : kn0;
   const langs = me.languages || [];
   const handles = st.ps.filter(([, p]) => p.handle);
-  const payout =
-    k.payoutMethod === "bank" && k.bank && k.bank.acc
+  /* payouts are made by hand to the profile's UPI ID; a bank account from the (optional) ID check is shown after it */
+  const payout = me.upi
+    ? `UPI ${me.upi}`
+    : k.payoutMethod === "bank" && k.bank && k.bank.acc
       ? `Bank account ${k.bank.acc}`
       : k.upi
         ? `UPI ${k.upi}`
@@ -133,13 +136,14 @@ function Profile({ brand, setBrand, edit }) {
       </div>
 
       <header className="profile-mast">
-        <div className="profile-photo">
-          {me.photo ? (
-            <img src={me.photo} alt={me.name} />
-          ) : (
-            <span aria-hidden="true">{initial(me.name)}</span>
-          )}
-        </div>
+        <PhotoFrame
+          className="profile-photo"
+          src={me.photo}
+          name={me.name}
+          sub={[me.handle, me.city].filter(Boolean).join(" · ")}
+        >
+          <span>{initial(me.name)}</span>
+        </PhotoFrame>
         <div className="profile-id">
           <p className="t-eyebrow">
             {["Creator", [me.city, me.region].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
@@ -525,7 +529,7 @@ function Profile({ brand, setBrand, edit }) {
               <dd className="num">{me.dob ? LLD.fmtDate(me.dob, { year: true }) + " · " + age : "—"}</dd>
             </div>
             <div>
-              <dt>Verification</dt>
+              <dt>ID check (optional)</dt>
               <dd>
                 <span className={`pill ${kc}`}>
                   {k.status === "verified" ? (
@@ -549,7 +553,14 @@ function Profile({ brand, setBrand, edit }) {
             </div>
             <div>
               <dt>Payouts go to</dt>
-              <dd className="num">{payout || "Not added yet"}</dd>
+              <dd className="num">
+                {payout || "Not added yet"}
+                {me.upi ? null : (
+                  <Lq className="lq-s lq-sm profile-kyc-go" onClick={() => LLD.openProfileEdit("upi")}>
+                    Add UPI ID
+                  </Lq>
+                )}
+              </dd>
             </div>
             {s.plan ? (
               <div>
@@ -581,6 +592,13 @@ function Profile({ brand, setBrand, edit }) {
   );
 }
 
+let editNow = null,
+  editWanted = null;
+LLD.openProfileEdit = at => {
+  if (editNow) editNow(at);
+  else editWanted = at || "";
+};
+
 function ProfileScreen({ param }) {
   const [brand, setBrandS] = useState(param === "brand");
   const [ver, setVer] = useState(0);
@@ -598,6 +616,18 @@ function ProfileScreen({ param }) {
         eb && eb.focus({ preventScroll: true });
       }
     });
+  /* core/profile-gate.js opens Edit profile on the missing part (photo, UPI ID) through LLD.openProfileEdit */
+  useLayoutEffect(() => {
+    editNow = edit;
+    if (editWanted !== null) {
+      const at = editWanted;
+      editWanted = null;
+      edit(at);
+    }
+    return () => {
+      if (editNow === edit) editNow = null;
+    };
+  });
   return <Profile key={ver} brand={brand} setBrand={setBrand} edit={edit} />;
 }
 

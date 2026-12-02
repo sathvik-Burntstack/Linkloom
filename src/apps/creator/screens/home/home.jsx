@@ -7,6 +7,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { flushSync } from "react-dom";
 import { BEST_FIT_MIN, BriefCard, StatusPill } from "../../ui/brief-card";
 import { KYC_AFTER_ACCEPT, kycOwed, kycWaitText, openKyc } from "../../core/kyc-gate";
+import { gapWords, needProfile, profileGaps } from "../../core/profile-gate";
 import { storedUser } from "@/shared/api/client";
 import { firstTime } from "@/shared/ux";
 import { Icon, Lq, openReactSheet, Photo } from "@/shared/react/view";
@@ -226,6 +227,30 @@ function KycBar({ k }) {
       </p>
       <Lq as="a" className="lq-s lq-sm home-kyc-go" href="#kyc">
         {cta}
+        <Icon n="arrow" className="ic" />
+      </Lq>
+    </section>
+  );
+}
+
+/* ---------- the basic profile: one slim bar while the photo or UPI ID is missing (core/profile-gate.js) ----------
+   The ID check is optional since 2026-12-02, so Home no longer asks for it; #kyc stays reachable from Profile. */
+function ProfileBar({ s }) {
+  const gaps = profileGaps(s);
+  if (!gaps.length) return null;
+  return (
+    <section className="home-kyc-bar is-warn" aria-label="Finish your profile">
+      <Icon n="user" />
+      <p className="home-kyc-bar-t">
+        <b>Add {gapWords(gaps)}</b>
+        <span> · needed to bid and get paid</span>
+      </p>
+      <p className="ll-trust">
+        <Icon n="lock" />
+        Your UPI ID is never shown to brands.
+      </p>
+      <Lq className="lq-s lq-sm home-kyc-go" onClick={() => needProfile(null, "bid and get paid")}>
+        Finish profile
         <Icon n="arrow" className="ic" />
       </Lq>
     </section>
@@ -540,7 +565,7 @@ function HomeScreen() {
       ? "Good news since your last visit."
       : working.length
         ? `${working.length === 1 ? "Your deal is" : `${working.length} deals are`} in progress. Find the next collab while you work.`
-        : s.kyc.status === "verified"
+        : !profileGaps(s).length
           ? "Nothing needs you right now. A good day to find a new collab."
           : myBids.length
             ? "Here are the collabs that fit you best."
@@ -638,7 +663,11 @@ function HomeScreen() {
           </button>
         </section>
       ) : null}
-      {cheer && cheer.kyc ? null : <KycBar k={s.kyc} />}
+      {cheer && cheer.kyc ? null : s.kyc.status === "under_review" ? (
+        <KycBar k={s.kyc} />
+      ) : (
+        <ProfileBar s={s} />
+      )}
 
       <div className="ll-stack home-stack">
         {objs.length ? (

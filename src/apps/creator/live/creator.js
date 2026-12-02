@@ -58,6 +58,7 @@ export function emptyCreatorState() {
       region: "",
       dob: "",
       gender: "",
+      upi: "",
       languages: [],
       categories: [],
       bio: "",
@@ -570,6 +571,8 @@ function mapMe(c, user, x, prev) {
     categories: Array.isArray(c.categories) ? c.categories : prev.categories,
     bio: String(c.bio ?? prev.bio),
     photo: c.avatarUrl || null,
+    /* the UPI ID payouts go to: the server's when it stores one, else the copy kept on this device (see saveProfile) */
+    upi: String(c.upiId || x.upiId || ""),
     platforms,
     portfolio,
   };
@@ -1078,6 +1081,9 @@ export const creatorApi = {
       null to clear one. Any other key inside them is a 400. `followerCount` is derived by the server, so not sent. */
   async saveProfile(p) {
     if (p.extras) ex().set(p.extras);
+    /* TODO(backend): store the creator's UPI ID (e.g. "upiId" on /v1/creators/me/, private to the creator and admins).
+       Until GET /v1/creators/me/ returns that field it's kept on this device only, and the team can't see it. */
+    if (p.upiId !== undefined) ex().set({ upiId: String(p.upiId || "").trim() });
     if (!serverKeys.size) await refreshProfile().catch(() => undefined);
     const core = {};
     if (p.name !== undefined) core.displayName = p.name.trim();
@@ -1089,6 +1095,7 @@ export const creatorApi = {
     /* fields brands see that only some backend builds store: sent only when the server returned them */
     const wanted = {};
     if (p.languages !== undefined) wanted.languages = p.languages;
+    if (p.upiId !== undefined) wanted.upiId = String(p.upiId || "").trim();
     if (p.platforms) {
       /* a blank or zero number is sent as null ("not shared"), never as 0 */
       const count = n => {
@@ -1142,6 +1149,7 @@ export const creatorApi = {
     } else if (Object.keys(core).length) await patch(core);
     await refreshProfile();
     const words = new Set();
+    unsaved.delete("upiId"); // kept on this device until the backend stores it; brands never see it anyway
     unsaved.forEach(k =>
       words.add(
         k === "languages" ? "languages" : k === "followerCount" ? "follower numbers" : "platform handles",

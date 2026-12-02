@@ -1,6 +1,7 @@
 /* Brand side · LLD.payEscrow(campaignId), the pay-into-escrow sheet, and previewDelivery(delivery). Builder C.
    Other screens open the pay sheet (the brief page after a hire, Home, a deal). Sample mode pays with a saved method after a
-   short wait; live mode opens Razorpay Checkout over the page and the backend verifies the payment and funds the deal.
+   short wait; live mode is manual for now (no payment gateway): the brand asks to pay, our team collects the money by
+   bank transfer or UPI and marks the deal In escrow.
    React sheets (see src/shared/react/view.jsx). */
 import { useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
@@ -248,51 +249,72 @@ function PaySheet({ cid, close }) {
   );
 }
 
-/* ---------- live escrow: Razorpay Checkout opens over the page; the backend verifies the payment and funds the deal ---------- */
+/* ---------- live escrow, manual for now: no payment gateway. The brand asks to pay; that opens a "Payments & escrow"
+   support ticket for the deal, our team sends Linkloom's bank / UPI details there (and by email), and marks the deal
+   In escrow once the money lands. Razorpay comes back once this flow is settled. ---------- */
+const ASKED = "ll-pay-asked"; // order id -> ticket id, so a second tap opens the same request instead of a new one
+const asked = () => {
+  try {
+    return JSON.parse(localStorage.getItem(ASKED) || "{}");
+  } catch {
+    return {};
+  }
+};
+const remember = (orderId, ticketId) => {
+  try {
+    localStorage.setItem(ASKED, JSON.stringify({ ...asked(), [orderId]: ticketId || "sent" }));
+  } catch {
+    /* storage blocked: the request is still sent */
+  }
+};
+const STEPS = f => [
+  ["Ask to pay", "We open a payment request for this deal in Help & support."],
+  ["Pay Linkloom", "Our team replies there and by email with Linkloom's bank and UPI details."],
+  ["We confirm", `Once the money lands, the deal moves to In escrow and ${f} starts.`],
+];
+
 function LivePaySheet({ c, close }) {
   const k = K().cr(c.creator),
     f = K().first(k);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [off, setOff] = useState(false);
-  if (off)
-    return (
-      <div className="stack pe">
-        <p className="t-h2">Online payment isn't switched on yet</p>
-        <p className="muted">
-          Our team will contact you at {S().me.email || "your registered email"} to collect {L.inr(c.price)}{" "}
-          for this hire. The deal moves to In escrow as soon as it lands.
-        </p>
-        <div className="row wrap">
-          <Lq
-            as="a"
-            className="lq-p"
-            href={`mailto:support@linkloom.in?subject=${encodeURIComponent("Escrow payment: " + c.title)}`}
-          >
-            Email support
-          </Lq>
-          <Lq className="lq-s" data-no="" onClick={() => close()}>
-            Close
-          </Lq>
-        </div>
-      </div>
-    );
-  const pay = async () => {
-    if (!navigator.onLine)
-      return setErr("You are offline. Nothing was charged. Try again when you are back online.");
+  const [sent, setSent] = useState(() => asked()[c.id] || "");
+  const email = S().me.email || "your registered email";
+  const ticketHref = t => (t && t !== "sent" && t !== "mail" ? `#support-${t}` : "#support");
+  const request = async () => {
+    if (!navigator.onLine) return setErr("You are offline. Try again when you are back online.");
     setErr("");
     setBusy(true);
     try {
-      const r = await L.live.payEscrow(c.id, `${c.title} · ${k ? k.name : "creator"}`);
-      if (r.status === "paid") {
-        close(true);
-        L.toast(`Paid ${L.inr(c.price)} into escrow. Chat with ${f} is open.`, "check");
-        L.go("#campaign-" + c.id);
-        return;
+      const { support, SUPPORT_OFF } = await import("@/shared/support/api");
+      try {
+        const t = await support.create({
+          topic: "payments",
+          orderId: c.id,
+          subject: `Escrow payment: ${c.title}`,
+          message:
+            `Please send the payment details for this deal.
+
+` +
+            `Deal: ${c.title}
+Creator: ${k ? k.name : "creator"}
+Agreed price: ${L.inr(c.price)}
+
+` +
+            `Our team marks the deal In escrow once the money reaches Linkloom.`,
+          files: [],
+        });
+        remember(c.id, t.id);
+        setSent(t.id || "sent");
+      } catch (e) {
+        if (e && e.code === SUPPORT_OFF) {
+          remember(c.id, "mail");
+          setSent("mail");
+          return;
+        }
+        throw e;
       }
-      if (r.status === "failed") setErr(`${r.message} Nothing was charged. Try again or use another method.`);
     } catch (e) {
-      if (e && e.code === L.live.PAYMENTS_OFF) return setOff(true);
       if (L.live.isKycRequired(e)) {
         close();
         return L.kycGate("#campaign-" + c.id);
@@ -302,6 +324,48 @@ function LivePaySheet({ c, close }) {
       setBusy(false);
     }
   };
+  const mail = `mailto:support@linkloom.in?subject=${encodeURIComponent("Escrow payment: " + c.title)}&body=${encodeURIComponent(
+    `Deal: ${c.title}
+Creator: ${k ? k.name : "creator"}
+Agreed price: ${L.inr(c.price)}`,
+  )}`;
+  if (sent)
+    return (
+      <div className="stack pe">
+        <div className="pe-slip">
+          <span className="pill pill-escrow">
+            <Icon n="clock" />
+            Payment requested
+          </span>
+          <p className="pe-lab">To pay Linkloom</p>
+          <p className="t-money pe-amt">{L.inr(c.price)}</p>
+          <p className="pe-line">{c.title}</p>
+        </div>
+        <p className="pe-ok">
+          <Icon n="check" />
+          <span>
+            {sent === "mail"
+              ? `Email us and our team will send Linkloom's bank and UPI details to ${email}.`
+              : `Our team will send Linkloom's bank and UPI details in Help & support and to ${email}, usually within a working day.`}{" "}
+            The deal moves to In escrow once the money lands. Then chat with {f} opens.
+          </span>
+        </p>
+        <div className="row wrap pe-acts">
+          {sent === "mail" ? (
+            <Lq as="a" className="lq-p" href={mail}>
+              Email support
+            </Lq>
+          ) : (
+            <Lq as="a" className="lq-p" href={ticketHref(sent)} onClick={() => close(true)}>
+              Open the request
+            </Lq>
+          )}
+          <Lq className="lq-s" data-no="" onClick={() => close()}>
+            Done
+          </Lq>
+        </div>
+      </div>
+    );
   return (
     <div className="pe">
       <div className="pe-slip">
@@ -311,8 +375,17 @@ function LivePaySheet({ c, close }) {
         <p className="t-small muted">{c.title}</p>
         <p className="pe-lab">Agreed price</p>
         <p className="t-money pe-amt">{L.inr(c.price)}</p>
-        <p className="pe-line">Pay by UPI, card or net banking in the secure Razorpay window.</p>
+        <p className="pe-line">Paid to Linkloom by bank transfer or UPI. Our team confirms it by hand.</p>
       </div>
+      <ol className="jl-conseq pe-rules pe-steps">
+        {STEPS(f).map(([t, d]) => (
+          <li key={t}>
+            <span>
+              <b>{t}.</b> {d}
+            </span>
+          </li>
+        ))}
+      </ol>
       <Rules f={f} />
       <p className="err" id="peErr" role="alert">
         {err}
@@ -323,10 +396,16 @@ function LivePaySheet({ c, close }) {
           data-paynow=""
           disabled={busy}
           aria-busy={busy ? "true" : undefined}
-          onClick={pay}
+          onClick={request}
         >
-          <Icon n="lock" />
-          Pay {L.inr(c.price)}
+          {busy ? (
+            "Sending…"
+          ) : (
+            <>
+              <Icon n="send" />
+              Ask to pay {L.inr(c.price)}
+            </>
+          )}
         </Lq>
         <Lq className="lq-s" data-no="" onClick={() => close()}>
           Not now
@@ -334,7 +413,7 @@ function LivePaySheet({ c, close }) {
       </div>
       <p className="ll-trust">
         <Icon n="lock" />
-        Held safely until you approve. Payments by Razorpay.
+        Held safely by Linkloom until you approve.
       </p>
     </div>
   );

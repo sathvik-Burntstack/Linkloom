@@ -431,7 +431,7 @@
   flex: none;
   width: 200px;
   height: 200px;
-  border-radius: 50%;
+  border-radius: 34%;
   overflow: hidden;
   background: var(--ll-coral);
   color: var(--ll-ink-text);
@@ -447,7 +447,7 @@
 .setup-ph-frame:focus-visible {
   outline: 2px solid var(--ll-ink-text);
   outline-offset: 10px;
-  border-radius: 50%;
+  border-radius: 34%;
 }
 .setup-ph-img {
   position: absolute;

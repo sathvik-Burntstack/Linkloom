@@ -18,20 +18,9 @@
   align-items: start;
   gap: 24px 32px;
 }
+/* the photo: a squircle that opens the full photo (PhotoFrame, shared/react/photo-viewer.css) */
 .creator-photo {
-  display: grid;
-  place-items: center;
-  width: 176px;
-  height: 176px;
-  border-radius: 50%;
-  background: var(--ll-coral);
-  color: var(--ll-ink-text);
-  box-shadow: var(--ll-shadow-pin);
-}
-.creator-photo span {
-  font: 400 96px/1 var(--ll-display);
-  letter-spacing: -0.03em;
-  transform: translateY(-3px);
+  --phv-size: 224px;
 }
 .creator-id {
   display: flex;
@@ -581,11 +570,7 @@ a.creator-plat-ic:hover {
     gap: 16px;
   }
   .creator-photo {
-    width: 104px;
-    height: 104px;
-  }
-  .creator-photo span {
-    font-size: 60px;
+    --phv-size: 152px;
   }
   .creator-you a {
     flex-direction: column;

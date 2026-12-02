@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet, Photo } from "@/shared/react/view";
+import { openPhoto } from "@/shared/react/photo-viewer";
 
 const L = window.LLD,
   M = () => L.motion;
@@ -224,6 +225,20 @@ const Av = ({ cr }) => (
     <Photo src={cr && cr.avatarUrl}>{L.initials(cr ? cr.name : "?")}</Photo>
   </span>
 );
+/* the chat header's photo opens full screen, as in WhatsApp */
+const HeadAv = ({ cr }) =>
+  cr && cr.avatarUrl ? (
+    <button
+      type="button"
+      className={`avatar msg-av phv-av-btn${cr.tone === "b" ? " is-b" : ""}`}
+      aria-label={`View ${cr.name}'s photo`}
+      onClick={() => openPhoto({ src: cr.avatarUrl, name: cr.name, sub: cr.handle || "" })}
+    >
+      <Photo src={cr.avatarUrl}>{L.initials(cr.name)}</Photo>
+    </button>
+  ) : (
+    <Av cr={cr} />
+  );
 
 function ThreadRow({ t, cur }) {
   const c = campOf(t),
@@ -1035,7 +1050,7 @@ function Chat({ t, onInbox }) {
         <a className="ibtn chat-back" href="#messages" aria-label="All chats">
           <Icon n="back" />
         </a>
-        <Av cr={cr} />
+        <HeadAv cr={cr} />
         <div className="chat-h-t">
           <h2 className="chat-name">{cr.name}</h2>
           <p className="help">

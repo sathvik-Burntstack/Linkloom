@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { LLD, store } from "@/apps/creator/core";
 import { ApiError } from "@/shared/api/client";
+import { needProfile } from "@/apps/creator/core/profile-gate";
 import { creatorApi, refreshSoft } from "./creator";
 import { amount, day, nameOf } from "../../../shared/live";
 import { Icon, Lq, Photo } from "@/shared/react/view";
@@ -25,12 +26,8 @@ function OfferCard({ o, onGone }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const answer = async accept => {
-    if (accept && store.s.kyc.status !== "verified") {
-      store.set(s => (s.kyc.returnTo = "#bids"), "kyc-return");
-      LLD.toast("Verify your ID to accept offers. It takes about 4 minutes.", "shield");
-      LLD.go("#kyc");
-      return;
-    }
+    /* the ID check is optional; the basic profile (photo, UPI ID) is not */
+    if (accept && needProfile("#bids", "accept offers")) return;
     setBusy(true);
     setErr("");
     try {

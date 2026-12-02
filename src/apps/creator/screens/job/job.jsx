@@ -5,6 +5,7 @@ import { BrandChip, FitChip, Glyph, StatusPill } from "../../ui/brief-card";
 import { Skeleton } from "@/shared/react/skeleton";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { gapWords, profileGaps } from "../../core/profile-gate";
 
 const L = window.LLD;
 const REPORT_REASONS = [
@@ -181,7 +182,8 @@ function JobScreen({ param: id }) {
   const prev = K.bidsFor(j.id).find(b => b.status === "withdrawn");
   const fac = K.factors(j);
   const pay = L.payout(j.budget);
-  const verified = s.kyc.status === "verified";
+  const gaps = profileGaps(s),
+    ready = !gaps.length;
   const reported = s.reports.some(r => r.job === j.id);
   const saved = K.isSaved(j.id);
   const act = bid && bid.status === "accepted" ? s.active.find(a => a.job === j.id) : null;
@@ -422,10 +424,10 @@ function JobScreen({ param: id }) {
                   Bid on this collab
                 </Lq>
                 <p className="job-kyc help">
-                  <Icon n={verified ? "check" : "shield"} />
-                  {verified
-                    ? "ID verified. You can send bids."
-                    : "ID is checked once, at your first bid. Brands never see it."}
+                  <Icon n={ready ? "check" : "user"} />
+                  {ready
+                    ? "Your profile is complete. You can send bids."
+                    : `Add ${gapWords(gaps)} to your profile to bid. It takes a minute.`}
                 </p>
               </>
             )}

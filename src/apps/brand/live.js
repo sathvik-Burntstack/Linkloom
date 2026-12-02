@@ -15,7 +15,6 @@ import { CREATOR_LANGUAGES } from "@/shared/creator-languages";
 import { fetchMe } from "@/shared/api/auth";
 import { onLive, startLive } from "@/shared/api/realtime";
 import { downloadUrl, openPrivateFile, uploadFile } from "@/shared/api/uploads";
-import { payForOrder, PAYMENTS_OFF } from "@/shared/payments/razorpay";
 import {
   amount,
   day,
@@ -108,7 +107,9 @@ const languageNames = new Map(CREATOR_LANGUAGES.map(name => [name.toLowerCase(),
 
 export function mapCreator(c) {
   const name = String(c.displayName || c.name || "Creator");
-  const location = String(c.location || "").replace(/(?:^|,\s*)India\s*$/i, "").trim();
+  const location = String(c.location || "")
+    .replace(/(?:^|,\s*)India\s*$/i, "")
+    .trim();
   const [place, region] = splitLocation(location);
   const stateOnly = !region && stateNames.get(place.toLowerCase());
   const city = String(c.city || (stateOnly ? "" : place)).trim();
@@ -955,19 +956,8 @@ export const brandApi = {
   errorText,
   isKycRequired,
   refresh,
-  PAYMENTS_OFF,
 
-  /* escrow: Razorpay Checkout for an accepted deal (order). The secret key stays on the backend. */
-  async payEscrow(orderId, description) {
-    const me = W.LLD_DATA.me || {};
-    const r = await payForOrder({
-      orderId,
-      description,
-      prefill: { name: String(me.name || me.brand || ""), email: String(me.email || "") },
-    });
-    if (r.status === "paid") await refresh().catch(() => undefined);
-    return r;
-  },
+  /* escrow is manual for now (no payment gateway): see screens/pay.jsx. The team marks a deal funded by hand. */
 
   /* creators */
   async creatorDetail(id) {

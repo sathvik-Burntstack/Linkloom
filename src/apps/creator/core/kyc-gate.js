@@ -1,10 +1,11 @@
-/* KYC gate: first tap on Bid checks verification and keeps the job.
-   With the C10 trial on (flags.ts, BID_BEFORE_KYC) Bid opens the form straight away and the ID check is asked for
-   later, once a brand accepts the bid or before the first payout.
-   TODO(backend): accept bids from unverified creators; block payout until the ID check is approved. */
-import { BID_BEFORE_KYC, KYC_AFTER_ACCEPT, kycOwedFor } from "../flags";
+/* Bid gate. The ID check is optional since 2026-12-02 (see core/profile-gate.js): Bid opens the form once the basic
+   profile is complete (photo and UPI ID included), whatever the ID check's state. #kyc stays reachable from the profile
+   for creators who want to verify anyway.
+   The server may still answer KYC_REQUIRED until the backend drops that rule; the bid form then falls back to #kyc. */
+import { KYC_AFTER_ACCEPT, kycOwedFor } from "../flags";
 
 import { today } from "./clock";
+import { needProfile } from "./profile-gate";
 import { go } from "./router";
 import { store } from "./store";
 
@@ -17,13 +18,9 @@ export const openKyc = (returnTo = null) => {
 };
 
 export const kycGate = jobId => {
-  const k = store.s.kyc;
-  if (k.status === "verified" || BID_BEFORE_KYC) {
-    go("#bid-" + jobId);
-    return true;
-  }
-  openKyc("#bid-" + jobId);
-  return false;
+  if (needProfile("#bid-" + jobId, "bid")) return false;
+  go("#bid-" + jobId);
+  return true;
 };
 
 /** True when the trial lets an unverified creator bid, so the ID check is still owed before a deal can start. */

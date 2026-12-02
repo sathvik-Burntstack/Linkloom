@@ -542,7 +542,7 @@ export function PhotoPicker({ src = null, crop = null, initials = "", onChange, 
       exportURL() {
         const o = st.current;
         if (!o.img) return null;
-        const F = 400,
+        const F = 800,
           c = document.createElement("canvas");
         c.width = c.height = F;
         const r = fit(F, o);

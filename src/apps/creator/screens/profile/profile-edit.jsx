@@ -18,6 +18,7 @@ import {
   V,
   useErrors,
 } from "../setup/setup-kit";
+import { upiError, upiOf } from "../../core/profile-gate";
 
 const LLD = window.LLD,
   { store } = LLD;
@@ -58,6 +59,7 @@ function EditSheet({ at, close, done }) {
       },
       yt: { ...(me.platforms.youtube || {}) },
       portfolio: (me.portfolio || []).map(w => ({ ...w })),
+      upi: upiOf(store.s),
       price: {
         format: (me.startPrice && me.startPrice.format) || "",
         price: me.startPrice ? String(Math.round(me.startPrice.price / 100)) : "",
@@ -86,6 +88,16 @@ function EditSheet({ at, close, done }) {
       } else if (at === "price" && q("[data-price]")) {
         q("[data-price]").scrollIntoView({ block: "start" });
         q("#pe-price-format").focus({ preventScroll: true });
+      } else if (at === "upi" || at === "photo") {
+        const fs = q(`[data-pf="${at}"]`);
+        fs.scrollIntoView({ block: "start" });
+        const first = at === "upi" ? q("#pe-upi") : fs.querySelector("[data-pick]");
+        first && first.focus({ preventScroll: true });
+        flushSync(() =>
+          E.show([
+            [at, at === "upi" ? "Add your UPI ID to bid and get paid." : "Add a profile photo to bid."],
+          ]),
+        );
       } else if (at === "langs") {
         const fs = q('[data-pf="langs"]');
         fs.scrollIntoView({ block: "start" });
@@ -124,6 +136,8 @@ function EditSheet({ at, close, done }) {
     e.preventDefault();
     E.reset();
     const errs = [];
+    if (!photo.current || !photo.current.has())
+      errs.push(["photo", "Add a profile photo. Brands see it first."]);
     const ne = V.name(v("name"));
     if (ne) errs.push(["name", ne]);
     const bn = [...v("bio").trim()].length;
@@ -158,10 +172,14 @@ function EditSheet({ at, close, done }) {
     if (pf) errs.push(["price-format", pf]);
     if (pa) errs.push(["price-amount", pa]);
     if (pd) errs.push(["price-days", pd]);
+    const ue = upiError(v("upi"));
+    if (ue) errs.push(["upi", ue]);
     if (errs.length) {
       flushSync(() => E.show(errs));
       const x = box.current.querySelector(
-        `[data-pf="${errs[0][0]}"] input, [data-pf="${errs[0][0]}"] textarea, [data-pf="${errs[0][0]}"] select`,
+        errs[0][0] === "photo"
+          ? '[data-pf="photo"] [data-pick]'
+          : `[data-pf="${errs[0][0]}"] input, [data-pf="${errs[0][0]}"] textarea, [data-pf="${errs[0][0]}"] select`,
       );
       x && x.focus();
       return;
@@ -227,7 +245,9 @@ function EditSheet({ at, close, done }) {
       );
       m.handle = ig.h ? "@" + ig.h : yt.h || m.handle;
       m.portfolio = D.portfolio;
-      m.photo = ph;
+      /* a photo from the server can't be re-exported (another site's image): keep it as it is */
+      m.photo = ph || (photo.current && photo.current.has() ? before : null);
+      m.upi = v("upi").trim();
       m.startPrice = {
         id: (sp && sp.id) || "",
         format: price.format,
@@ -246,6 +266,8 @@ function EditSheet({ at, close, done }) {
               .then(url => {
                 if (url) store.set(s => (s.me.photo = url), "profile-edited");
               })
+              /* a failed photo upload must not stop the rest of the profile (UPI ID included) from saving */
+              .catch(er => LLD.toast("Your photo wasn't uploaded. " + LLD.live.errorText(er), "alert"))
           : Promise.resolve();
       upload
         .then(() =>
@@ -263,6 +285,7 @@ function EditSheet({ at, close, done }) {
                   : undefined,
             languages: m.languages,
             platforms: m.platforms,
+            upiId: m.upi,
             extras: { gender: m.gender, portfolio: m.portfolio },
           }),
         )
@@ -289,6 +312,12 @@ function EditSheet({ at, close, done }) {
     close();
     done(true);
     LLD.toast("Profile updated", "check");
+    /* sent here from Bid or Accept (core/profile-gate.js): carry on there */
+    const back = store.s.profileReturn;
+    if (back) {
+      store.set(s => (s.profileReturn = null), "profile-return");
+      LLD.go(back);
+    }
   };
 
   const platRow = (k, name) => {
@@ -335,13 +364,19 @@ function EditSheet({ at, close, done }) {
   const bioN = [...(f("bio") ? f("bio").value : D.bio)].length;
   return (
     <form className="profile-pe" noValidate data-pe="" onSubmit={submit} ref={box}>
-      <div data-ph="">
+      <div className={`field${E.errs.photo != null ? " is-err" : ""}`} data-ph="" data-pf="photo">
+        <p className="lab">
+          Profile photo <span className="setup-opt-l">required</span>
+        </p>
         <PhotoPicker
           src={me.photo}
           initials={initial((f("name") && f("name").value) || me.name)}
           api={photo}
-          onChange={redraw}
+          onChange={() => (E.clear("photo"), redraw())}
         />
+        <p className="err" aria-live="polite">
+          {E.errs.photo || ""}
+        </p>
       </div>
       <Fld id="name" label="Display name" E={E}>
         <input
@@ -457,6 +492,31 @@ function EditSheet({ at, close, done }) {
       {platRow("ig", "Instagram")}
       {platRow("yt", "YouTube")}
       <PriceFields attr="data-pf" pre="pe-" ids={false} d={D.price} E={E} />
+      <fieldset className="setup-fs" data-upi="">
+        <legend>Where we pay you</legend>
+        <Fld
+          id="upi"
+          label="UPI ID"
+          help="Linkloom sends your money here once a brand approves your work. Never shown to brands."
+          E={E}
+        >
+          <input
+            className="input"
+            defaultValue={D.upi}
+            inputMode="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck="false"
+            placeholder="yourname@okhdfcbank"
+            {...inp("upi", {
+              onInput: e => (
+                E.clear("upi"),
+                (e.currentTarget.value = e.currentTarget.value.replace(/\s/g, ""))
+              ),
+            })}
+          />
+        </Fld>
+      </fieldset>
       <fieldset className="setup-fs" data-links="">
         <legend>Selected work</legend>
         <ul className="profile-pe-links" data-linklist="">
@@ -525,7 +585,8 @@ function EditSheet({ at, close, done }) {
   );
 }
 
-/** `at`: "links" scrolls to Selected work, "langs" to the languages (C7's "Add languages"), "price" to the price.
+/** `at`: "links" scrolls to Selected work, "langs" to the languages (C7's "Add languages"), "price" to the price,
+    "photo" and "upi" to those fields with a note that they're needed (core/profile-gate.js).
     `done(saved)` redraws the profile: after a save, and again once the starting price is saved or put back. */
 export function openEdit(at, done) {
   openReactSheet({

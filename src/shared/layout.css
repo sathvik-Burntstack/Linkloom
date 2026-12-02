@@ -453,4 +453,4 @@
 }
 
 /* a photo or logo inside an avatar (<Photo>, shared/react/view.jsx): fills the circle, the initials' colour behind it */
-.av-ph { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.av-ph { display: block; width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: inherit; }

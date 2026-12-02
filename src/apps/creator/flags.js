@@ -1,20 +1,16 @@
-/* Trial switches for the creator dashboard. Each is read once at build time from a Vite env variable, so a trial is
-   turned on or off by setting the variable and rebuilding (or restarting `vite`). Every trial is OFF unless its
-   variable is exactly "1".
+/* Creator dashboard switches.
 
-   VITE_TRIAL_BID_BEFORE_KYC=1  (brief C10) Bid before the ID check.
-     ON:  Bid opens the bid form straight away and the bid is sent without the ID-check detour. The ID check is asked
-          for once a brand accepts a bid ("Your bid was accepted. Verify your ID (about 4 minutes) to start.") and
-          before the first payout.
-     OFF: today's behaviour. The first Bid sends the creator to #kyc and a bid can only be sent once verified.
-   TODO(backend): accept bids from unverified creators; block payout until the ID check is approved. Until then the
-   server answers KYC_REQUIRED and the bid form falls back to asking for the ID check. */
-export const BID_BEFORE_KYC = import.meta.env.VITE_TRIAL_BID_BEFORE_KYC === "1";
+   The ID check (KYC: PAN, identity proof, bank) is OPTIONAL since 2026-12-02 (product decision: everything runs by
+   hand while the flow is tried out). Creators bid, accept offers and start deals without it; what they must have is
+   the basic profile with a photo and a UPI ID (core/profile-gate.js). The old trial switch VITE_TRIAL_BID_BEFORE_KYC
+   is gone: bidding before the ID check is simply how it works now.
+   TODO(backend): accept bids and offer acceptances from unverified creators. Until then the server may answer
+   KYC_REQUIRED and the bid form falls back to asking for the ID check. */
+export const BID_BEFORE_KYC = true;
 
-/** The wording asked for when an accepted bid is waiting on the ID check (C10). */
-export const KYC_AFTER_ACCEPT = "Your bid was accepted. Verify your ID (about 4 minutes) to start.";
+/** Kept for the screens that still import it; nothing asks for the ID check after an acceptance any more. */
+export const KYC_AFTER_ACCEPT = "";
 
-/** True when the trial let an unverified creator bid, so the ID check is still owed before a deal can start.
-    Kept here, with no imports, so live/creator.ts can use it without pulling in the store (that import cycle blanks
-    the dashboard: store -> empty seed -> live/creator -> store). */
-export const kycOwedFor = k => BID_BEFORE_KYC && !!k && k.status !== "verified";
+/** The ID check is never owed before a deal starts. Kept here, with no imports, so live/creator.js can use it without
+    pulling in the store (that import cycle blanks the dashboard: store -> empty seed -> live/creator -> store). */
+export const kycOwedFor = () => false;

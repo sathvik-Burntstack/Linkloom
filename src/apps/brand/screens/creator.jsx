@@ -4,7 +4,8 @@
    Uses the creator kit (LLD.ck) from creators.js. Classes are .creator-*; styles in creator.css.
    React screen (see src/shared/react/view.jsx). */
 import { useEffect, useRef, useState } from "react";
-import { Icon, Lq, Photo } from "@/shared/react/view";
+import { Icon, Lq } from "@/shared/react/view";
+import { PhotoFrame } from "@/shared/react/photo-viewer";
 import { AvailPill, CkGlyph } from "./kit";
 
 const L = window.LLD,
@@ -151,11 +152,14 @@ function CreatorScreen({ param: id }) {
           {fromSaved ? "Saved creators" : "Find creators"}
         </a>
         <header className="creator-mast">
-          <div className="creator-photo" aria-hidden="true">
-            <Photo src={c.avatarUrl}>
-              <span>{c.name.trim()[0].toUpperCase()}</span>
-            </Photo>
-          </div>
+          <PhotoFrame
+            className="creator-photo"
+            src={c.avatarUrl}
+            name={c.name}
+            sub={[(c.platforms.find(p => p.handle) || {}).handle, c.city].filter(Boolean).join(" · ")}
+          >
+            <span>{c.name.trim()[0].toUpperCase()}</span>
+          </PhotoFrame>
           <div className="creator-id">
             <p className="t-eyebrow">
               {["Creator", [c.city, c.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}

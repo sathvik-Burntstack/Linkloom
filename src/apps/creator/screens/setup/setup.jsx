@@ -9,6 +9,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ApiError, apiEnabled } from "@/shared/api/client";
 import { submitCreatorOnboarding } from "@/shared/api/onboarding";
+import { upiError } from "../../core/profile-gate";
 import { Icon, Lq } from "@/shared/react/view";
 import {
   BIO_MAX,
@@ -43,8 +44,8 @@ const STEPS = [
   { id: "work", t: "Your work", sub: "A short line about what you make, and where your audience is." },
   {
     id: "photo",
-    t: "Profile photo",
-    sub: "Optional. A clear face photo works best. You can change it later.",
+    t: "Photo and payout",
+    sub: "Brands see your photo first: a clear face photo works best. Your UPI ID is where we send your money.",
   },
 ];
 const todayISO = () => {
@@ -95,6 +96,7 @@ function fresh() {
     city: pre ? me.city : "",
     region: pre ? me.region : "",
     photo: pre ? me.photo : null,
+    upi: pre ? me.upi || "" : "",
     price: {
       format: (pre && me.startPrice && me.startPrice.format) || "",
       price: pre && me.startPrice ? String(Math.round(me.startPrice.price / 100)) : "",
@@ -198,7 +200,15 @@ const checks = [
     if (!D.region) errs.push(["region", "Choose your state or union territory."]);
     return errs;
   },
-  () => [],
+  /* step 4: both required (core/profile-gate.js); the photo is read from the picker, so the step passes it in */
+  (sess, photoApi) => {
+    const errs = [];
+    if (!(photoApi && photoApi.current && photoApi.current.has()))
+      errs.push(["photo", "Add a profile photo. Brands see it before anything else."]);
+    const ue = upiError(D.upi);
+    if (ue) errs.push(["upi", ue]);
+    return errs;
+  },
 ];
 
 const P = { pre: "setup-" };
@@ -519,20 +529,50 @@ function StepWork({ E, redraw }) {
 }
 
 /* ---- step 4: photo ---- */
-function StepPhoto({ photoApi }) {
+function StepPhoto({ photoApi, E }) {
   const ps = D.photoState;
   const ig = V.ig(String(D.ig.handle)).h,
     yt = V.yt(String(D.yt.handle)).h;
   return (
     <>
-      <div data-photo="">
+      <div className={`field${E.errs.photo != null ? " is-err" : ""}`} data-photo="" data-field="photo">
+        <p className="lab">Profile photo</p>
         <PhotoPicker
           src={ps ? ps.src : D.photo}
           crop={ps}
           initials={(D.name.trim()[0] || "Y").toUpperCase()}
           api={photoApi}
+          onChange={() => E.clear("photo")}
         />
+        <p className="err" id="setup-photo-e" aria-live="polite">
+          {E.errs.photo || ""}
+        </p>
       </div>
+      <Field
+        {...P}
+        id="upi"
+        label="UPI ID"
+        help="Linkloom sends your money here once a brand approves your work. Never shown to brands."
+        err={E.errs.upi}
+      >
+        <input
+          className="input"
+          id="setup-upi"
+          defaultValue={D.upi}
+          inputMode="email"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck="false"
+          placeholder="yourname@okhdfcbank"
+          aria-describedby="setup-upi-h setup-upi-e"
+          aria-invalid={E.inv("upi")}
+          onInput={e => {
+            e.currentTarget.value = e.currentTarget.value.replace(/\s/g, "");
+            D.upi = e.currentTarget.value;
+            E.clear("upi");
+          }}
+        />
+      </Field>
       <div className="setup-sum" data-sum="">
         <p className="t-eyebrow muted">You're about to save</p>
         <dl>
@@ -631,7 +671,9 @@ function Setup() {
     if (!f) return;
     R.current.focusErr = null;
     const first = root.current.querySelector(
-      `[data-field="${f}"] input, [data-field="${f}"] textarea, [data-field="${f}"] select`,
+      f === "photo"
+        ? '[data-field="photo"] [data-pick]' // the photo's "Choose a photo" button, not its hidden file input
+        : `[data-field="${f}"] input, [data-field="${f}"] textarea, [data-field="${f}"] select`,
     );
     first && first.focus();
   });
@@ -653,10 +695,10 @@ function Setup() {
   };
 
   function save() {
-    for (let i = 0; i < 3; i++) {
-      const errs = checks[i](sess);
+    for (let i = 0; i < STEPS.length; i++) {
+      const errs = checks[i](sess, photoApi);
       if (errs.length) {
-        go(i);
+        if (i !== D.step) go(i);
         showErrs(errs);
         return;
       }
@@ -693,7 +735,8 @@ function Setup() {
         me.languages = [...D.languages];
         me.city = D.city.trim();
         me.region = D.region;
-        me.photo = photo;
+        me.photo = photo || D.photo || null; // a photo from the server can't be re-exported: keep it
+        me.upi = D.upi.trim();
         me.platforms = me.platforms || {};
         me.platforms.instagram = platform(ig ? "@" + ig : "", ig ? "instagram.com/" + ig : "", D.ig);
         me.platforms.youtube = platform(
@@ -721,6 +764,7 @@ function Setup() {
           .saveProfile({
             languages: me.languages,
             platforms: me.platforms,
+            upiId: me.upi,
             extras: { dob: me.dob, gender: me.gender },
           })
           .catch(() => undefined)
@@ -784,7 +828,7 @@ function Setup() {
   }
   const submit = e => {
     e.preventDefault();
-    const errs = checks[D.step](sess);
+    const errs = checks[D.step](sess, photoApi);
     if (errs.length) {
       showErrs(errs);
       setLive("Check the highlighted fields");
@@ -889,7 +933,7 @@ function Setup() {
             ) : step === 2 ? (
               <StepWork E={E} redraw={redraw} />
             ) : (
-              <StepPhoto photoApi={photoApi} />
+              <StepPhoto photoApi={photoApi} E={E} />
             )}
           </div>
           <p className="setup-formerr" role="alert" data-formerr="" hidden={formErr === null}>

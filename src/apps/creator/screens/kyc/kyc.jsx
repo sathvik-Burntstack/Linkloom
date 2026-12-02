@@ -1392,7 +1392,7 @@ function MainView({ k, ctx }) {
           <li data-st="">
             <span></span>
             <b>Verified</b>
-            <span className="t-cap muted">{BID_BEFORE_KYC ? "Deals and payouts unlock" : "Bids unlock"}</span>
+            <span className="t-cap muted">{BID_BEFORE_KYC ? "Your ID is checked" : "Bids unlock"}</span>
           </li>
         </ol>
         <section className="kyc-wait" data-st="" aria-labelledby="kycWaitH">
@@ -1599,11 +1599,11 @@ function MainView({ k, ctx }) {
       <div className="kyc-head">
         <StatusPill k={K()} />
         <h1 className="t-h1" tabIndex={-1}>
-          Verify once, then bid
+          {BID_BEFORE_KYC ? "Verify your ID (optional)" : "Verify once, then bid"}
         </h1>
         <p className="muted">
           {BID_BEFORE_KYC
-            ? "You can bid now. Brands need your ID check before a deal starts, and it's needed for your first payout."
+            ? "Not needed to bid, take deals or get paid: we pay to the UPI ID on your profile."
             : "Brands only accept bids from verified creators."}{" "}
           You can stop and pick up where you left off.
         </p>

@@ -27,7 +27,7 @@ data and never calls the server; every other build swaps the seed files for empt
 
 ## Not on the backend yet (handled honestly in the UI)
 
-- **Escrow payment** (Razorpay): "Pay into escrow" explains that online payment is being switched on and offers support by email.
+- **Escrow payment** (manual for now, Razorpay removed on 2026-12-02): "Pay into escrow" opens a "Payments & escrow" support ticket for the deal (`POST /v1/support/tickets/` with `orderId`); the team sends bank/UPI details there and marks the order funded by hand. Razorpay Checkout (`POST /v1/checkout/` + `/v1/payments/verify/`) was in `src/shared/payments/razorpay.js` before that date: restore it from git history when online payment comes back.
 - **Payouts/withdrawals:** hidden, keyed off `payoutsEnabled`.
 - **Report a brief / report a chat:** opens an email to support@linkloom.in with the details filled in.
 - **Newsletter:** opens an email to support@linkloom.in.

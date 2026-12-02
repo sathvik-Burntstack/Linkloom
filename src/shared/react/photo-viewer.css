@@ -1,0 +1,235 @@
+/* Profile photos (shared/react/photo-viewer.jsx): the squircle frame and the full-screen viewer. */
+
+/* ---------- the frame: a soft squircle (between a circle and a square), with the shadow following the shape ---------- */
+.phv-frame {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--phv-size, 224px);
+  height: var(--phv-size, 224px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  color: var(--ll-ink-text);
+  filter: drop-shadow(0 16px 22px rgba(18, 18, 18, 0.16));
+}
+.phv-shape {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ll-coral);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0C90 0 100 10 100 50S90 100 50 100 0 90 0 50 10 0 50 0Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0C90 0 100 10 100 50S90 100 50 100 0 90 0 50 10 0 50 0Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+.phv-shape > span {
+  font: 400 calc(var(--phv-size, 224px) * 0.5) / 1 var(--ll-display);
+  letter-spacing: -0.03em;
+  transform: translateY(-3px);
+}
+.phv-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.phv-open {
+  cursor: zoom-in;
+}
+.phv-open:hover .phv-thumb {
+  transform: scale(1.04);
+}
+.phv-open:focus-visible {
+  outline: none;
+}
+.phv-open:focus-visible .phv-shape {
+  box-shadow: inset 0 0 0 4px var(--ll-ink-text);
+}
+.phv-open:focus-visible .phv-badge,
+.phv-open:hover .phv-badge {
+  background: var(--ll-ink-text);
+  color: #fff;
+}
+/* the expand badge says the photo opens; it sits on the squircle's lower-right edge */
+.phv-badge {
+  position: absolute;
+  right: 6%;
+  bottom: 6%;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ll-ink-text);
+  box-shadow: 0 0 0 1.5px var(--ll-ink-text);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+/* ---------- the viewer ---------- */
+html.phv-lock,
+html.phv-lock body {
+  overflow: hidden;
+}
+.phv {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  background: #0b0b12;
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.phv.on {
+  opacity: 1;
+}
+.phv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.phv-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.phv-av {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.phv-av img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.phv-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.phv-t b {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phv-t span {
+  font-size: 13px;
+  line-height: 18px;
+  color: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phv-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.phv-close:hover {
+  background: #fff;
+  color: var(--ll-ink-text);
+}
+.phv-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.phv-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  cursor: zoom-out;
+}
+.phv-img {
+  display: block;
+  max-width: min(100%, 960px);
+  max-height: calc(100vh - 125px);
+  max-height: calc(100dvh - 125px);
+  object-fit: contain;
+  border-radius: 12px;
+  cursor: default;
+  transform: scale(0.94);
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.phv.on .phv-img {
+  transform: none;
+}
+.phv-bad {
+  max-width: 320px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.8);
+}
+@media (max-width: 640px) {
+  .phv-bar {
+    padding: 12px 16px;
+  }
+  .phv-stage {
+    padding: 12px 0;
+  }
+  .phv-img {
+    max-width: 100%;
+    max-height: calc(100vh - 93px);
+    max-height: calc(100dvh - 93px);
+    border-radius: 0;
+  }
+  .phv-badge {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phv,
+  .phv-img,
+  .phv-thumb {
+    transition: none;
+  }
+}
+
+/* a small round avatar that opens the photo (the chat header) */
+.phv-av-btn {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: zoom-in;
+}
+.phv-av-btn:focus-visible {
+  outline: 2px solid var(--ll-ink-text);
+  outline-offset: 3px;
+}
