@@ -212,7 +212,7 @@ const LOGT = {
   revision: () => "Revision asked",
   draftok: () => "Draft OKed by the brand",
   live: () => "Posted live, sent for final review",
-  approved: () => "Approved, released from escrow",
+  approved: () => (L.live ? "Approved by the brand" : "Approved, released from escrow"),
 };
 const lastAt = (a, kind) => {
   const e = (a.log || []).filter(x => x.kind === kind).pop();

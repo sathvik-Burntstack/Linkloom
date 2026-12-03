@@ -297,7 +297,9 @@ export function mapOrder(o) {
     day(o.dueAt || o.deadline || o.dueDate || camp.closesAt) ||
     addDaysIso(created, Number(o.deliveryDays) || 7);
   const stage = stageOf(status);
-  const released = /approved|completed|released/.test(status.toLowerCase());
+  /* manual payouts: approved = Linkloom's payout pending; paid only once released / completed */
+  const payStatus = String(o.paymentStatus || "").toLowerCase();
+  const released = payStatus === "released" || /completed|released|paid_out/.test(status.toLowerCase());
   const a = {
     id: String(o.id),
     job: idOf(o.campaign) || "",

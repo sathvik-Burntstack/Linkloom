@@ -31,7 +31,7 @@ const LONG = {
   in_progress: "Creator is making the content",
   submitted: "Delivered, waiting for your review",
   revision: "Revision asked, creator is on it",
-  approved: "Approved, release the payment",
+  approved: "Approved, payment to the creator next",
   released: "Paid and complete",
   declined: "Creator declined the invitation",
   cancelled: "You cancelled the invitation",
@@ -43,7 +43,8 @@ const who = c =>
   ({
     accepted: "you",
     submitted: "you",
-    approved: "you",
+    /* live, manual payouts: Linkloom pays the creator, so there's nothing left for the brand to do */
+    approved: L.live ? "linkloom" : "you",
     released: c.review ? "done" : "you",
     invited: "creator",
     funded: "creator",
@@ -54,6 +55,7 @@ const WhoPill = ({ c }) =>
   ({
     you: <span className="pill pill-violet">Your move</span>,
     creator: <span className="pill pill-coral">Creator’s move</span>,
+    linkloom: <span className="pill pill-line">Linkloom pays next</span>,
     done: <span className="pill pill-ok">Done</span>,
   })[who(c)];
 /* where an ended campaign stopped on the rail */
@@ -170,7 +172,9 @@ const next = c => {
       in_progress: `${f} is making it. ${c.due ? "Due " + L.fmtDate(c.due) + "." : ""}`,
       submitted: `v${d.length || 1} is in. Approve it or ask for a revision.`,
       revision: `You asked: “${c.revisionNote || "see chat"}”`,
-      approved: `Approved. Release ${L.inr(c.price)} to ${f}.`,
+      approved: L.live
+        ? `Approved. Linkloom sends ${L.inr(c.price)} to ${f} next.`
+        : `Approved. Release ${L.inr(c.price)} to ${f}.`,
       released: c.review ? `You rated ${f} ${c.review.rating} of 5.` : `Paid. Rate and review ${f}.`,
       declined: c.declineNote ? `${f} declined: “${c.declineNote}”` : `${f} declined. Nothing was paid.`,
       cancelled: "You cancelled before it was accepted. Nothing was paid.",
@@ -737,6 +741,22 @@ function NowPanel({ c, ui, act }) {
         </>
       );
     case "accepted":
+      /* the brand sent the payment's UTR: Linkloom is matching it with the money received */
+      if (c.paySubmitted)
+        return (
+          <>
+            {head("Payment being checked")}
+            <p className="cw-now-p">
+              You paid {L.inr(c.price)} to Linkloom. Our team is matching your transaction with the money
+              received. The deal moves to In escrow once it's confirmed, then chat with {f} opens and {f}{" "}
+              starts.
+            </p>
+            <p className="ll-trust">
+              <Icon n="clock" />
+              We'll notify you as soon as it's confirmed.
+            </p>
+          </>
+        );
       return (
         <>
           {head("Pay into escrow to start")}
@@ -897,7 +917,9 @@ function NowPanel({ c, ui, act }) {
           </div>
           <p className="help">
             {canRev
-              ? "Approving does not pay yet. You release the payment as the next step."
+              ? L.live
+                ? `Approving doesn't pay yet. Our team confirms with you, then pays ${f}.`
+                : "Approving does not pay yet. You release the payment as the next step."
               : `All ${inc} included revision${inc === 1 ? " is" : "s are"} used. Approve, or talk to ${f} in chat about more changes.`}
           </p>
         </>

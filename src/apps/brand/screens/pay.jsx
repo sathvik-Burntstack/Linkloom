@@ -339,7 +339,7 @@ function UpiPaySheet({ c, close }) {
   const [utr, setUtr] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(() => asked()[c.id] || "");
+  const [sent, setSent] = useState(() => (c.paySubmitted ? "claim" : asked()[c.id] || ""));
   const email = S().me.email || "your registered email";
   const phone = matchMedia("(pointer: coarse)").matches;
   const submit = async () => {
@@ -354,32 +354,36 @@ function UpiPaySheet({ c, close }) {
       `UPI transaction ID (UTR): ${ref}\nDeal: ${c.title}\nCreator: ${k ? k.name : "creator"}\n` +
       `Agreed price: ${L.inr(c.price)}`;
     try {
-      const { support, SUPPORT_OFF } = await import("@/shared/support/api");
-      try {
-        const t = await support.create({
-          topic: "payments",
-          orderId: c.id,
-          subject: `Escrow payment ${ref}: ${c.title}`,
-          message,
-          files: [],
-        });
-        remember(c.id, t.id);
-        setSent(t.id || "sent");
-      } catch (x) {
-        if (x && x.code === SUPPORT_OFF) {
-          remember(c.id, "mail");
-          setSent("mail");
-          return;
-        }
-        throw x;
-      }
+      /* the payment claim: Linkloom matches the UTR with the money received and marks the deal In escrow */
+      await L.live.claimPayment(c.id, ref, c.price);
+      remember(c.id, "claim");
+      setSent("claim");
     } catch (x) {
-      setErr(L.live.errorText(x));
+      const code = (x && x.code) || "";
+      if (code === "UTR_ALREADY_USED")
+        setErr("That transaction ID was already used for another payment. Check the UTR on your receipt.");
+      else if (x && (x.status === 404 || x.status === 405)) {
+        /* an older backend without the claim endpoint: send it to our team as a payments ticket instead */
+        try {
+          const { support } = await import("@/shared/support/api");
+          const t = await support.create({
+            topic: "payments",
+            orderId: c.id,
+            subject: `Escrow payment ${ref}: ${c.title}`,
+            message,
+            files: [],
+          });
+          remember(c.id, t.id);
+          setSent(t.id || "sent");
+        } catch (y) {
+          setErr(L.live.errorText(y));
+        }
+      } else setErr(L.live.errorText(x));
     } finally {
       setBusy(false);
     }
   };
-  const ticketHref = t => (t && t !== "sent" && t !== "mail" ? `#support-${t}` : "#support");
+  const ticketHref = t => (t && t !== "sent" && t !== "mail" && t !== "claim" ? `#support-${t}` : "#support");
   if (sent)
     return (
       <div className="stack pe">
@@ -400,7 +404,7 @@ function UpiPaySheet({ c, close }) {
           </span>
         </p>
         <div className="row wrap pe-acts">
-          {sent === "mail" ? null : (
+          {sent === "mail" || sent === "claim" ? null : (
             <Lq as="a" className="lq-p" href={ticketHref(sent)} onClick={() => close(true)}>
               See the payment
             </Lq>

@@ -828,7 +828,29 @@ function Setup() {
           return;
         }
         setBusy(false);
-        setFormErr(err instanceof ApiError ? err.message : "We couldn't save that. Please try again.");
+        /* name the field the server refused and go back to its step, instead of a bare "Invalid input." */
+        const FIELD = {
+          displayName: ["Display name", 0],
+          fullName: ["Name", 0],
+          phone: ["Mobile number", 0],
+          bio: ["Bio", 2],
+          categories: ["Niches", 2],
+          location: ["City", 2],
+          primaryPlatform: ["Platforms", 1],
+          languages: ["Languages", 2],
+          upiId: ["UPI ID", 3],
+        };
+        const d =
+          err instanceof ApiError && err.details && typeof err.details === "object" ? err.details : null;
+        const key = d && Object.keys(d).find(k => err.field(k));
+        if (key) {
+          const [label, step] = FIELD[key] || [key, D.step];
+          if (step !== D.step) {
+            D.step = step;
+            paint(true);
+          }
+          setFormErr(`${label}: ${err.field(key)}`);
+        } else setFormErr(err instanceof ApiError ? err.message : "We couldn't save that. Please try again.");
       },
     );
   }

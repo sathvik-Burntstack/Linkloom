@@ -260,10 +260,13 @@ function mapBid(b, jobId) {
   };
 }
 
-function stageOf(status) {
+/* Manual payouts (2026-12-03): "approved" means the brand approved the work and Linkloom's payout to the creator is
+   still pending; only completed / released (or paymentStatus "released") means the creator has been paid. */
+function stageOf(status, payStatus = "") {
   const s = status.toLowerCase();
-  if (/refund|cancel/.test(s)) return "refunded";
-  if (/approved|completed|released|paid_out/.test(s)) return "released";
+  if (/refund|cancel/.test(s) || payStatus === "refunded") return "refunded";
+  if (/completed|released|paid_out/.test(s) || payStatus === "released") return "released";
+  if (/approved/.test(s)) return "approved";
   /* waiting for the brand's payment: checked before "paid" so "unpaid" / "awaiting_payment" never read as funded */
   if (/unpaid|await|pending_pay|payment_pending|to_pay|created/.test(s)) return "accepted";
   if (/revision/.test(s)) return "revision";
@@ -277,7 +280,9 @@ function mapOrder(o, deliveries) {
   const camp = o.campaign && typeof o.campaign === "object" ? o.campaign : null;
   const pkg = o.package && typeof o.package === "object" ? o.package : null;
   const status = String(o.status || "");
-  const stage = stageOf(status);
+  /* "unpaid" | "submitted" (the brand said they paid; Linkloom is checking) | "paid" | "released" | "refunded" */
+  const payStatus = String(o.paymentStatus || "").toLowerCase();
+  const stage = stageOf(status, payStatus);
   const created = isoOr(o.createdAt, nowIso());
   const funded = o.fundedAt || o.paidAt;
   const deliverablesTxt = o.deliverables ?? camp?.deliverables ?? pkg?.deliverables ?? "";
@@ -295,8 +300,10 @@ function mapOrder(o, deliveries) {
   const log = [[created, "accepted"]];
   if (funded) log.push([funded, "funded"]);
   dv.forEach(d => log.push([d.at, "submitted"]));
+  if (o.approvedAt && (stage === "approved" || stage === "released"))
+    log.push([isoOr(o.approvedAt, created), "approved"]);
   if (stage === "released")
-    log.push([isoOr(o.approvedAt || o.completedAt || o.updatedAt, created), "released"]);
+    log.push([isoOr(o.releasedAt || o.completedAt || o.approvedAt || o.updatedAt, created), "released"]);
   const review = o.review;
   return {
     id: String(o.id),
@@ -310,6 +317,9 @@ function mapOrder(o, deliveries) {
     invoiceNo: String(o.invoiceNumber || o.invoiceNo || ""),
     stage,
     status,
+    payStatus,
+    /* the brand has sent the payment's UTR and Linkloom is checking it */
+    paySubmitted: payStatus === "submitted",
     allowed: Array.isArray(o.allowedActions) ? o.allowedActions : [],
     revisionsIncluded: Number(o.revisionsIncluded ?? o.revisionsAllowed ?? 1) || 1,
     revisionsUsed: Number(o.revisionsUsed ?? revs.length) || 0,
@@ -1046,6 +1056,11 @@ export const brandApi = {
   /* orders (campaigns on screen) */
   async approve(orderId) {
     await api(`/v1/orders/${orderId}/approve/`, { method: "POST" });
+  },
+  /* the brand paid Linkloom's UPI QR: the 12-digit UTR and the amount (paise, must equal the order price) */
+  async claimPayment(orderId, utr, amountPaise) {
+    await api(`/v1/orders/${orderId}/payment-claim/`, { method: "POST", body: { utr, amount: amountPaise } });
+    await refresh();
   },
   async requestRevision(orderId, feedback) {
     await api(`/v1/orders/${orderId}/revisions/`, { method: "POST", body: { feedback } });

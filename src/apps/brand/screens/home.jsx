@@ -443,7 +443,9 @@ function HomeScreen() {
             </span>
           </div>
           <p className="home-obj-foot">
-            Approve to release the money, or ask for a revision.
+            {L.live
+              ? "Approve and Linkloom pays the creator, or ask for a revision."
+              : "Approve to release the money, or ask for a revision."}
             {c.revisionsIncluded
               ? ` ${left} of ${c.revisionsIncluded} revision${c.revisionsIncluded === 1 ? "" : "s"} left.`
               : ""}
