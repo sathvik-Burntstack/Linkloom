@@ -845,8 +845,24 @@ function NowPanel({ c, ui, act }) {
               data-approve=""
               disabled={busy === "approve"}
               onClick={() => {
-                if (L.live) setBusy("approve");
-                act.approve(note(), () => setBusy(""));
+                if (!L.live) return act.approve(note(), () => setBusy(""));
+                /* manual payouts: approving says the brand is satisfied; our team confirms, then pays the creator */
+                const n = note();
+                K().confirm({
+                  title: "Happy with the work?",
+                  yes: "Yes, approve",
+                  no: "Not yet",
+                  mini: <CrMini c={k} price={c.price} line={c.title} />,
+                  bullets: [
+                    `Approving tells Linkloom you're satisfied with ${f}'s work.`,
+                    `Our team contacts you to confirm, then sends ${L.inr(c.price)} to ${f}'s UPI ID.`,
+                    "If anything should change, ask for a revision instead.",
+                  ],
+                  onYes() {
+                    setBusy("approve");
+                    act.approve(n, () => setBusy(""));
+                  },
+                });
               }}
             >
               <Icon n="check" />
@@ -917,6 +933,19 @@ function NowPanel({ c, ui, act }) {
         </>
       );
     case "approved":
+      /* live, manual payouts: nothing to release here; our team confirms with the brand and pays the creator */
+      if (L.live)
+        return (
+          <>
+            {head(`Linkloom pays ${f} next`)}
+            <p className="cw-now-p">
+              You approved v{(last || {}).v || 1} on {L.fmtDate(logAt(c, "approved") || K().nowISO())}. Our
+              team will contact you to confirm you're happy with the work, then sends {L.inr(c.price)} from
+              Linkloom to {f}'s UPI ID. It shows here once it's sent.
+            </p>
+            <div className="row wrap">{chatBtn}</div>
+          </>
+        );
       return (
         <>
           {head(`Release ${L.inr(c.price)} to ${f}`)}
@@ -1237,7 +1266,7 @@ function Campaign({ c }) {
           .then(
             () => {
               ui.vnote = "";
-              L.toast(`Approved. ${L.inr(c.price)} is released to ${f}.`, "check");
+              L.toast(`Approved. Our team will confirm with you, then pay ${f}.`, "check");
               L.route();
             },
             er => L.toast(L.live.errorText(er), "alert"),

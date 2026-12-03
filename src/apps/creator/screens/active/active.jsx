@@ -128,8 +128,8 @@ function ActiveList() {
           <img src="/assets/trust-lock-coin.svg" width="200" height="140" alt="" />
           <p className="t-h2">No active work yet</p>
           <p className="muted">
-            When a brand accepts your bid and pays into escrow, the deal lands here with its instructions, dates and
-            chat.
+            When a brand accepts your bid and pays into escrow, the deal lands here with its instructions,
+            dates and chat.
           </p>
           <div className="row wrap active-empty-cta">
             <Lq as="a" className="lq-p" href="#jobs">
@@ -609,8 +609,8 @@ function NowPanel({ a, onStart, onUpload, onLive, brandSide }) {
         <>
           {head("Ready when you are")}
           <p className="work-now-p">
-            {a.brand} paid {L.inr(a.price)} into escrow. Start when you have the collab details and any product you
-            need.
+            {a.brand} paid {L.inr(a.price)} into escrow. Start when you have the collab details and any
+            product you need.
           </p>
           <Lq className="lq-p" data-start="" onClick={onStart}>
             Start work
@@ -712,8 +712,9 @@ function NowPanel({ a, onStart, onUpload, onLive, brandSide }) {
         <>
           {head("Final check with " + first)}
           <p className="work-now-p">
-            You have delivered. {L.inr(a.price)} stays in escrow until {a.brand} approves, then it is released
-            to you.
+            {L.live
+              ? `You have delivered. Once ${a.brand} approves and our team confirms they're happy, Linkloom sends ${L.inr(a.price)} to your UPI ID${L.store.s.me.upi ? " " + L.store.s.me.upi : ""}.`
+              : `You have delivered. ${L.inr(a.price)} stays in escrow until ${a.brand} approves, then it is released to you.`}
           </p>
           {a.liveUrl ? (
             <p className="work-file-now">
@@ -734,6 +735,35 @@ function NowPanel({ a, onStart, onUpload, onLive, brandSide }) {
     default: {
       const net = L.payout(a.price).net,
         led = L.store.s.ledger.find(l => l.id === "l-" + a.id);
+      /* live, manual payouts: our team confirms with the brand, then pays the creator's UPI ID by hand */
+      if (L.live) {
+        const upi = L.store.s.me.upi;
+        const to = upi ? `your UPI ID ${upi}` : "your UPI ID";
+        return (
+          <>
+            {head(a.pay === "released" ? "Paid" : "Approved")}
+            <p className="work-now-p">
+              {a.pay === "released"
+                ? `Linkloom sent ${L.inr(net)}, the agreed price, to ${to}. Tax as per confirmed rules.`
+                : `${a.brand} approved on ${L.fmtDate(lastAt(a, "approved") || C.iso())}. Our team is confirming with them, then sends ${L.inr(net)} to ${to}. You'll get a notification when it's sent.`}
+            </p>
+            {upi ? null : (
+              <Lq
+                className="lq-p"
+                onClick={() => {
+                  L.go("#profile");
+                  setTimeout(() => L.openProfileEdit && L.openProfileEdit("upi"), 0);
+                }}
+              >
+                Add your UPI ID
+              </Lq>
+            )}
+            <Lq as="a" className={upi ? "lq-p" : "lq-s"} href="#earnings">
+              See it in earnings
+            </Lq>
+          </>
+        );
+      }
       return (
         <>
           {head("Approved")}
@@ -1037,7 +1067,9 @@ function Work({ a }) {
                 Collab details
               </h2>
             </div>
-            <p className="work-brief">{d.brief || "The brand’s instructions are attached to the accepted bid."}</p>
+            <p className="work-brief">
+              {d.brief || "The brand’s instructions are attached to the accepted bid."}
+            </p>
             <dl className="work-facts">
               <div>
                 <dt>Platform</dt>

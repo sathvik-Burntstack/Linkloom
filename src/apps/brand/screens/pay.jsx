@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { CrChip } from "./kit";
 import { here } from "@/shared/addr";
+import { PAY_BY_QR, PAY_QR, utrError } from "@/shared/payments/manual";
 
 const L = window.LLD;
 const S = () => window.LLD_DATA;
@@ -20,7 +21,7 @@ const MIC = { upi: "send", nb: "home", card: "wallet" };
 const Rules = ({ f }) => (
   <ul className="jl-conseq pe-rules">
     <li>Linkloom holds the money. {f} sees it is paid and starts.</li>
-    <li>It is released only when you approve the delivery.</li>
+    <li>{f} is paid only after you approve the work and our team confirms you're happy with it.</li>
     <li>Refunded in full if {f} cannot deliver.</li>
   </ul>
 );
@@ -274,6 +275,213 @@ const STEPS = f => [
   ["We confirm", `Once the money lands, the deal moves to In escrow and ${f} starts.`],
 ];
 
+/* ---------- the QR to scan: Linkloom's own UPI QR in a scanner frame (the only way to pay, 2026-12-03) ----------
+   It rises in, the code wipes into view, the corner brackets breathe and a scan line sweeps it, while a small phone
+   bobs beside "Scan with any UPI app". Still with reduced motion. On a phone (which can't scan its own screen) it
+   says to screenshot the QR and pick it from the gallery in the UPI app's scanner. */
+function ScanCard({ price, phone }) {
+  const [ok, setOk] = useState(true);
+  if (!ok)
+    return (
+      <p className="err" role="alert">
+        The QR code didn't load. Refresh the page, or write to support@linkloom.in for the payment details.
+      </p>
+    );
+  return (
+    <figure className={`pe-scan${phone ? " is-phone" : ""}`}>
+      <div className="pe-scan-frame">
+        <img
+          className="pe-scan-qr"
+          src={PAY_QR}
+          alt="Linkloom's UPI QR code"
+          draggable="false"
+          onError={() => setOk(false)}
+        />
+        <span className="pe-scan-c is-tl" aria-hidden="true"></span>
+        <span className="pe-scan-c is-tr" aria-hidden="true"></span>
+        <span className="pe-scan-c is-bl" aria-hidden="true"></span>
+        <span className="pe-scan-c is-br" aria-hidden="true"></span>
+        <span className="pe-scan-laser" aria-hidden="true"></span>
+      </div>
+      <figcaption className="pe-scan-t">
+        <span className="pe-scan-ph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+            <path d="M10.5 18.5h3" strokeLinecap="round" />
+            <path d="M9 7.5h2v2H9zM13 7.5h2v2h-2zM9 11.5h2v2H9z" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <span>
+          <b>Scan with any UPI app</b>
+          <span>
+            {phone
+              ? "On this phone: take a screenshot, then in your UPI app tap Scan and pick it from your gallery. "
+              : "GPay, PhonePe, Paytm or your bank's app. "}
+            Pay exactly <b className="pe-scan-amt">{price}</b>.
+          </span>
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+/* ---------- live escrow by UPI: the brand pays Linkloom's UPI ID, then gives the transaction ID (UTR) ----------
+   Our team matches the UTR with the money received and marks the deal In escrow (a "payments" support ticket carries
+   it until the backend has a payment-claim endpoint). See shared/payments/manual.js. */
+const UPI_STEPS = f => [
+  ["Scan and pay", "Scan Linkloom's QR above with any UPI app and pay the agreed price."],
+  ["Enter the transaction ID", "The 12-digit UTR from your payment receipt, so we can match it."],
+  ["We confirm", `Our team checks the payment, the deal moves to In escrow and ${f} starts.`],
+];
+function UpiPaySheet({ c, close }) {
+  const k = K().cr(c.creator),
+    f = K().first(k);
+  const [utr, setUtr] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(() => asked()[c.id] || "");
+  const email = S().me.email || "your registered email";
+  const phone = matchMedia("(pointer: coarse)").matches;
+  const submit = async () => {
+    const e = utrError(utr);
+    if (e) return setErr(e);
+    if (!navigator.onLine) return setErr("You are offline. Try again when you are back online.");
+    setErr("");
+    setBusy(true);
+    const ref = utr.replace(/\s/g, "");
+    const message =
+      `Paid ${L.inr(c.price)} by scanning Linkloom's UPI QR for this deal.\n\n` +
+      `UPI transaction ID (UTR): ${ref}\nDeal: ${c.title}\nCreator: ${k ? k.name : "creator"}\n` +
+      `Agreed price: ${L.inr(c.price)}`;
+    try {
+      const { support, SUPPORT_OFF } = await import("@/shared/support/api");
+      try {
+        const t = await support.create({
+          topic: "payments",
+          orderId: c.id,
+          subject: `Escrow payment ${ref}: ${c.title}`,
+          message,
+          files: [],
+        });
+        remember(c.id, t.id);
+        setSent(t.id || "sent");
+      } catch (x) {
+        if (x && x.code === SUPPORT_OFF) {
+          remember(c.id, "mail");
+          setSent("mail");
+          return;
+        }
+        throw x;
+      }
+    } catch (x) {
+      setErr(L.live.errorText(x));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const ticketHref = t => (t && t !== "sent" && t !== "mail" ? `#support-${t}` : "#support");
+  if (sent)
+    return (
+      <div className="stack pe">
+        <div className="pe-slip">
+          <span className="pill pill-escrow">
+            <Icon n="clock" />
+            Payment being checked
+          </span>
+          <p className="pe-lab">Paid to Linkloom</p>
+          <p className="t-money pe-amt">{L.inr(c.price)}</p>
+          <p className="pe-line">{c.title}</p>
+        </div>
+        <p className="pe-ok">
+          <Icon n="check" />
+          <span>
+            Thanks. Our team matches your transaction with the money received and moves the deal to In escrow.
+            Then chat with {f} opens and {f} starts. We'll write to {email} if anything doesn't match.
+          </span>
+        </p>
+        <div className="row wrap pe-acts">
+          {sent === "mail" ? null : (
+            <Lq as="a" className="lq-p" href={ticketHref(sent)} onClick={() => close(true)}>
+              See the payment
+            </Lq>
+          )}
+          <Lq className="lq-s" data-no="" onClick={() => close()}>
+            Done
+          </Lq>
+        </div>
+      </div>
+    );
+  return (
+    <div className="pe">
+      <div className="pe-slip">
+        <div className="pe-who">
+          <CrChip c={k} />
+        </div>
+        <p className="t-small muted">{c.title}</p>
+        <p className="pe-lab">Pay Linkloom</p>
+        <p className="t-money pe-amt">{L.inr(c.price)}</p>
+        <ScanCard price={L.inr(c.price)} phone={phone} />
+      </div>
+      <ol className="jl-conseq pe-rules pe-steps">
+        {UPI_STEPS(f).map(([t, d]) => (
+          <li key={t}>
+            <span>
+              <b>{t}.</b> {d}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className={`field${err ? " is-err" : ""}`}>
+        <label htmlFor="peUtr">UPI transaction ID (UTR)</label>
+        <input
+          id="peUtr"
+          className="input num"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={14}
+          placeholder="12 digits, like 431209876543"
+          value={utr}
+          aria-describedby="peErr"
+          aria-invalid={err ? "true" : undefined}
+          onChange={e => {
+            setUtr(e.target.value.replace(/[^\d\s]/g, ""));
+            if (err) setErr("");
+          }}
+        />
+        <p className="help">Find it on your UPI app's payment receipt. It's how we match your payment.</p>
+      </div>
+      <p className="err" id="peErr" role="alert">
+        {err}
+      </p>
+      <div className="row wrap pe-acts">
+        <Lq
+          className="lq-p"
+          data-paid=""
+          disabled={busy}
+          aria-busy={busy ? "true" : undefined}
+          onClick={submit}
+        >
+          {busy ? (
+            "Sending…"
+          ) : (
+            <>
+              <Icon n="check" />
+              I've paid {L.inr(c.price)}
+            </>
+          )}
+        </Lq>
+        <Lq className="lq-s" data-no="" onClick={() => close()}>
+          Not now
+        </Lq>
+      </div>
+      <p className="ll-trust">
+        <Icon n="lock" />
+        Linkloom holds it until you approve the work and confirm you're happy.
+      </p>
+    </div>
+  );
+}
+
 function LivePaySheet({ c, close }) {
   const k = K().cr(c.creator),
     f = K().first(k);
@@ -425,7 +633,8 @@ L.payEscrow = function (cid) {
   if (L.live && c && c.stage === "accepted" && !String(c.id).startsWith("offer-"))
     return openReactSheet({
       title: "Pay into escrow",
-      render: close => <LivePaySheet c={c} close={close} />,
+      render: close =>
+        PAY_BY_QR ? <UpiPaySheet c={c} close={close} /> : <LivePaySheet c={c} close={close} />,
     });
   /* not accepted yet, already paid, or gone: the same sheets as the sample */
   if (!c) {
