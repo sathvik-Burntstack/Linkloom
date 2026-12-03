@@ -7,6 +7,7 @@
    - Money is { amount: paise, currency: "INR" }.
 
    Tokens live in localStorage when the person ticked "Remember me", otherwise in sessionStorage for this tab. */
+import { pagePath } from "../addr";
 const DEFAULT_BASE = "https://collab-api-ewju.onrender.com";
 const RAW_BASE = (import.meta.env.VITE_API_BASE_URL || DEFAULT_BASE).replace(/\/+$/, "");
 const SAME_SITE = RAW_BASE.startsWith("/");
@@ -261,7 +262,7 @@ async function send(path, o, retried) {
     /* A suspended account is refused on every signed-in call: end the session and say why on the sign-in page. */
     if (res.status === 403 && err?.code === "ACCOUNT_SUSPENDED" && token) {
       clearAuth();
-      if (!/signin\.html$/.test(location.pathname)) location.replace("signin.html?suspended=1");
+      if (!/\/signin(\.html)?$/.test(pagePath())) location.replace("/signin?suspended=1");
     }
     const msg =
       res.status >= 500

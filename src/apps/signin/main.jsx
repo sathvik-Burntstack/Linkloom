@@ -7,6 +7,7 @@
    - Forgot password: no code either. Our team resets it by hand: the page says to email support, or use Google.
    The chosen colour carries the person into that dashboard.
    React: signin.html keeps the page frame (rings, logo); the card and the lede are drawn here, into the same elements. */
+import "../../shared/addr-start"; // first: the address bar shows only the site (shared/addr.js)
 import "./signin.css";
 import "../../shared/analytics";
 import { createPortal, flushSync } from "react-dom";
@@ -25,17 +26,18 @@ import {
   registerAccount,
 } from "../../shared/api/auth";
 import { ApiError, clearAuth, isSignedIn } from "../../shared/api/client";
+import { pageSearch } from "../../shared/addr";
 
 const G = matchMedia("(prefers-reduced-motion: reduce)").matches ? null : gsap;
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(pageSearch());
 const COPY = {
   creator: {
     eyebrow: "For creators",
     sub: "Bid on brand collabs, do the work, and get paid from escrow the day they approve.",
     btn: "Sign in as a creator",
     create: "Create creator account",
-    dash: "app.html#home",
-    setup: "app.html#setup",
+    dash: "/app#home",
+    setup: "/app#setup",
     hello: "Opening your creator dashboard",
   },
   brand: {
@@ -43,8 +45,8 @@ const COPY = {
     sub: "Find creators, post a collab, and pay into escrow. Money moves only when you approve the work.",
     btn: "Sign in as a brand",
     create: "Create brand account",
-    dash: "brand.html#home",
-    setup: "brand.html#setup",
+    dash: "/brand#home",
+    setup: "/brand#setup",
     hello: "Opening your brand dashboard",
   },
 };
@@ -529,7 +531,7 @@ function SignIn() {
             lede,
           )
         : null}
-      <a className="back" href="index.html">
+      <a className="back" href="/">
         <svg
           viewBox="0 0 24 24"
           fill="none"

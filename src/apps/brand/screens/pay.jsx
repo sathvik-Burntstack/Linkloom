@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { CrChip } from "./kit";
+import { here } from "@/shared/addr";
 
 const L = window.LLD;
 const S = () => window.LLD_DATA;
@@ -106,7 +107,7 @@ function PaySheet({ cid, close }) {
           method,
           inv,
           at,
-          here: location.hash === "#campaign-" + c.id,
+          here: here() === "#campaign-" + c.id,
           t: thread(S().campaigns.find(y => y.id === cid)),
         });
       },

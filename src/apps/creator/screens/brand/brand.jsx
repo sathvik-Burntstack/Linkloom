@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { isVerified, openKyc } from "../../core/kyc-gate";
 import { BID_BEFORE_KYC } from "../../flags";
+import { here } from "@/shared/addr";
 
 const L = window.LLD;
 const MAX_MSG = 1500,
@@ -511,7 +512,7 @@ function BrandScreen({ param: id }) {
           : "Verify your ID to pitch brands. It takes about 4 minutes.",
         "shield",
       );
-      openKyc(location.hash);
+      openKyc(here());
       return;
     }
     openReactSheet({

@@ -47,10 +47,10 @@ export function promptSignInSheet(why, role) {
       <div className="stack">
         <p className="muted">{text}</p>
         <div className="row wrap">
-          <Lq as="a" className="lq-p" href={`signin.html?role=${role}`}>
+          <Lq as="a" className="lq-p" href={`/signin?role=${role}`}>
             Sign in
           </Lq>
-          <Lq as="a" className="lq-s" href={`signin.html?role=${role}&join=1`}>
+          <Lq as="a" className="lq-s" href={`/signin?role=${role}&join=1`}>
             {join}
           </Lq>
         </div>

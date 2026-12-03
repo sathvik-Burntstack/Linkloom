@@ -6,6 +6,7 @@ import { Skeleton } from "@/shared/react/skeleton";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { gapWords, profileGaps } from "../../core/profile-gate";
+import { here, pagePath } from "@/shared/addr";
 
 const L = window.LLD;
 const REPORT_REASONS = [
@@ -152,7 +153,7 @@ function JobScreen({ param: id }) {
   useEffect(
     () => () => {
       // the jobs list restores scroll and focus only when we go straight back to it
-      s.jobsUI.fromJob = location.hash === "#jobs" && j ? j.id : null;
+      s.jobsUI.fromJob = here() === "#jobs" && j ? j.id : null;
     },
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
@@ -272,7 +273,7 @@ function JobScreen({ param: id }) {
   ].filter(Boolean);
 
   const share = async () => {
-    const url = location.href.split("#")[0] + "#job-" + j.id;
+    const url = location.origin + pagePath() + "#job-" + j.id;
     try {
       if (navigator.share) {
         await navigator.share({ title: j.title, text: `${j.brand} is hiring on Linkloom`, url });

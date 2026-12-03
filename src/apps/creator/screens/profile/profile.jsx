@@ -15,6 +15,7 @@ import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { PhotoFrame } from "@/shared/react/photo-viewer";
 import { deletionAsked, openDeleteAccount, requestHref } from "@/shared/react/delete-account";
 import { openEdit } from "./profile-edit";
+import { replaceRoute } from "@/shared/addr";
 
 const LLD = window.LLD,
   { store } = LLD;
@@ -64,7 +65,9 @@ const SignOut = ({ close }) => (
             s.session.signedIn = false;
           }, "signed-out");
           close(true);
-          LLD.go("#login");
+          /* live: the session ends the sign-out itself and then opens the sign-in page (session.js). Going to #login
+             here too left the page before the tokens were cleared, so sign-in sent the creator straight back. */
+          if (!LLD.live) LLD.go("#login");
         }}
       >
         Sign out
@@ -639,7 +642,7 @@ function ProfileScreen({ param }) {
   const setBrand = on => {
     setBrandS(on);
     try {
-      history.replaceState(null, "", on ? "#profile-brand" : "#profile");
+      replaceRoute(on ? "#profile-brand" : "#profile");
     } catch (e) {}
   };
   const edit = at =>

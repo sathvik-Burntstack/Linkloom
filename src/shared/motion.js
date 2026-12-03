@@ -9,6 +9,7 @@
    - no layout shift (numbers change in place), nothing blocks input, nothing is left behind,
    - prefers-reduced-motion is read live: a short fade or nothing, and every Promise still resolves,
    - the ui-select dropdown animates itself; this file leaves it alone (NOMO). */
+import { here, pageSearch } from "@/shared/addr";
 /* Start-up order: in the production build this file sits in a chunk shared by both dashboards, and that chunk runs
    BEFORE the dashboard's own code has created window.LLD. Starting right away then found no LLD and quietly turned
    every animation off on the live site. So it starts now if LLD is ready (dev), otherwise once all module scripts
@@ -247,7 +248,7 @@ const startMotion = () => {
     lastName = null,
     entT = -1e9,
     booted = false;
-  const entering = () => (location.hash || "#") !== lastKey || performance.now() - entT < 700;
+  const entering = () => (here() || "#") !== lastKey || performance.now() - entT < 700;
 
   /* ---------- the mask and rise (headings): rises 14px from behind its own baseline ---------- */
   function maskRise(h, { delay = 0, dur = 440, y = 14 } = {}) {
@@ -341,7 +342,7 @@ const startMotion = () => {
     }
   }
   function enter(el, ctx = {}) {
-    const key = location.hash || "#",
+    const key = here() || "#",
       name = ctx.name || "";
     const first = !booted;
     booted = true;
@@ -2577,7 +2578,7 @@ const startMotion = () => {
   let preP = null;
   function preload(o = {}) {
     if (preP) return preP;
-    const q = /[?&]preload\b/.test(location.search);
+    const q = /[?&]preload\b/.test(pageSearch());
     if (!o.force && (RM() || !WA || doc.hidden || (navigator.webdriver && !q) || (!q && ss.get(PRE_KEY))))
       return null;
     if (RM() || !WA) return null;

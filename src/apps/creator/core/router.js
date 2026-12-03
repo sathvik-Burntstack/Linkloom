@@ -5,6 +5,7 @@ import { motion } from "./motion-api";
 import { closeSheet } from "./overlays";
 import { store } from "./store";
 import { mountView, outletNote } from "@/shared/react/view";
+import { here } from "@/shared/addr";
 
 /** Runs when the route changes away. */
 
@@ -22,12 +23,12 @@ export const register = (name, def) => {
   if (booted) route();
 };
 const parse = () => {
-  const h = location.hash.replace(/^#/, "");
+  const h = here().replace(/^#/, "");
   const i = h.indexOf("-");
   return i < 0 ? { name: h, param: null } : { name: h.slice(0, i), param: h.slice(i + 1) };
 };
 export const go = hash => {
-  if (location.hash === hash) {
+  if (here() === hash) {
     if (booted) route(); // before boot the hash is all there is; boot routes to it (F4)
   } else location.hash = hash;
 };

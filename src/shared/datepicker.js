@@ -12,6 +12,7 @@
      On phones the calendar opens as a bottom sheet.
    - A MutationObserver upgrades date inputs as screens render them, so new screens get it for free. */
 import "./datepicker.css";
+import { pagePath } from "./addr";
 
 const DAY = 864e5;
 const WEEK = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -64,7 +65,7 @@ const rawGet = i => valueDesc.get.call(i);
 const rawSet = (i, v) => valueDesc.set.call(i, v);
 
 const fields = new WeakMap();
-const role = () => (/brand\.html/.test(location.pathname) ? "brand" : "creator");
+const role = () => (/\/brand(\.html)?$/.test(pagePath()) ? "brand" : "creator");
 
 /* ---------- the trigger that replaces each date input ---------- */
 

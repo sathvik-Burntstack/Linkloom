@@ -14,6 +14,7 @@ import { registerBrandKyc } from "./kyc";
 import { showSkeleton, wireBusyButtons } from "../../shared/ux";
 import { setAccountMenu } from "../../shared/react/account-menu";
 import { promptSignInSheet, showLoadFailed } from "../../shared/react/session-ui";
+import { here } from "@/shared/addr";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the brand runtime is still untyped
 const w = window;
@@ -110,7 +111,7 @@ async function enterSignedIn() {
   try {
     const user = await loadBrand();
     if (user.role === "creator") {
-      location.replace("app.html#home");
+      location.replace("/app#home");
       return false;
     }
     document.documentElement.classList.remove("is-guest");
@@ -137,7 +138,7 @@ async function enterGuest() {
     s.me.brand = "Guest";
     s.me.name = "Not signed in";
   }, "guest");
-  if (!location.hash || location.hash === "#home" || location.hash === "#login")
+  if (!here() || here() === "#home" || here() === "#login")
     location.replace("#creators");
   return true;
 }
@@ -157,7 +158,7 @@ export function initBrandSession() {
 
   setSessionLostHandler(() => {
     stopLive();
-    location.href = "signin.html?role=brand&expired=1";
+    location.href = "/signin?role=brand&expired=1";
   });
 
   w.LLD.setGuestRoutes(GUEST_ROUTES);
@@ -171,7 +172,7 @@ export function initBrandSession() {
       if (s.signedIn) return "#home";
       /* open the matching form on the shared page: sign up, forgot password, or sign in */
       const to = name === "signup" ? "&join=1" : name === "forgot" || name === "reset" ? "&forgot=1" : "";
-      location.replace(`signin.html?role=brand${to}`);
+      location.replace(`/signin?role=brand${to}`);
       return null;
     }
     return s.signedIn && s.firstRun && !OPEN_DURING_SETUP.has(name) ? "#setup" : null;
@@ -213,17 +214,17 @@ export function initBrandSession() {
   });
 
   w.LLD.store.on(why => {
-    if (why === "chat-live" && location.hash === "#messages") w.LLD.route();
+    if (why === "chat-live" && here() === "#messages") w.LLD.route();
   });
 
   /* a creator's full profile (packages, gallery, reviews) loads when it is opened */
   const fetched = new Set();
   const creatorDetail = () => {
-    const m = /^#creator-(.+)$/.exec(location.hash);
+    const m = /^#creator-(.+)$/.exec(here());
     if (!m || fetched.has(m[1]) || !w.LLD_DATA.session.signedIn) return;
     fetched.add(m[1]);
     brandApi.creatorDetail(m[1]).then(
-      () => location.hash === "#creator-" + m[1] && w.LLD.route(),
+      () => here() === "#creator-" + m[1] && w.LLD.route(),
       () => undefined,
     );
   };
@@ -241,7 +242,7 @@ export function initBrandSession() {
     const now = w.LLD_DATA.session.signedIn;
     if (was && !now && why === "signed-out") {
       stopLive();
-      void signOut().finally(() => (location.href = "signin.html?role=brand&out=1"));
+      void signOut().finally(() => (location.href = "/signin?role=brand&out=1"));
     }
     was = now;
   });
@@ -249,7 +250,7 @@ export function initBrandSession() {
   if (w.LLD.auth) {
     w.LLD.auth.signOut = () => {
       stopLive();
-      void signOut().finally(() => (location.href = "signin.html?role=brand&out=1"));
+      void signOut().finally(() => (location.href = "/signin?role=brand&out=1"));
     };
   }
 

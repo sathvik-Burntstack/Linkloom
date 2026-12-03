@@ -4,6 +4,7 @@
    React screen (see src/shared/react/view.jsx). */
 import { useEffect, useRef, useState } from "react";
 import { Icon, Lq } from "@/shared/react/view";
+import { here } from "@/shared/addr";
 
 const w = window;
 const ID_TYPES = [
@@ -525,7 +526,7 @@ function KycOff() {
 }
 
 /** Sends the brand to #kyc and remembers where to come back to. */
-export function brandKycGate(returnTo = location.hash) {
+export function brandKycGate(returnTo = here()) {
   if (!BRAND_KYC_REQUIRED) {
     /* the step is hidden: the server still refused, so say who can sort it out instead of opening #kyc */
     w.LLD.toast(
@@ -544,7 +545,7 @@ export function brandKycGate(returnTo = location.hash) {
 }
 
 /** True (and off to #kyc) when the brand isn't verified yet. Call it before posting, offering or hiring. */
-export function needKyc(returnTo = location.hash) {
+export function needKyc(returnTo = here()) {
   if (!BRAND_KYC_REQUIRED) return false;
   if (String(w.LLD_DATA.kyc?.status || "") === "verified") return false;
   brandKycGate(returnTo);

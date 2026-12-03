@@ -1,6 +1,7 @@
 /* The brand profile kit (Builder A): validators and choices for the profile forms (setup, the edit sheet), the counts
    Home shares (LLD.brandStats), and the complete-profile check before posting a brief (LLD.brandMissing, LLD.needProfile). */
 import { CITIES_BY_STATE, OTHER_CITY } from "@/shared/india-cities";
+import { here } from "@/shared/addr";
 
 const L = window.LLD,
   { store } = L;
@@ -160,7 +161,7 @@ L.brandMissing = () => {
 const listWords = a => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]);
 L.listWords = listWords;
 /** True (and off to the profile editor) when the brand profile isn't complete. Comes back to `returnTo` once it is. */
-L.needProfile = (returnTo = location.hash) => {
+L.needProfile = (returnTo = here()) => {
   const miss = L.brandMissing();
   if (!miss.length) return false;
   try {

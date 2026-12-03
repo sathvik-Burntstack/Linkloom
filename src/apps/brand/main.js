@@ -1,4 +1,5 @@
 /* Brand dashboard entry. Import order is the prototype's order. Mechanical port: still uses window.LLD like the original. */
+import "../../shared/addr-start"; // first: the address bar shows only the site (shared/addr.js)
 import "../../shared/analytics";
 import "./core.css";
 import "../../shared/layout.css"; // F1 tokens and the shared .ll-* pieces, after core.css on purpose

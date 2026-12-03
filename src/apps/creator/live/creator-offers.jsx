@@ -10,6 +10,7 @@ import { BID_BEFORE_KYC } from "@/apps/creator/flags";
 import { creatorApi, refreshSoft } from "./creator";
 import { amount, day, nameOf } from "../../../shared/live";
 import { Icon, Lq, Photo } from "@/shared/react/view";
+import { here } from "@/shared/addr";
 
 /* The backend's offer status names aren't documented (pending? invited? sent?), so an offer counts as open unless
    its status says it is finished. A whitelist hid every offer whose status it didn't know. */
@@ -150,7 +151,7 @@ export function DirectOffers() {
 /** Keeps the offers and the rest of the creator's data fresh when they come back to the tab. */
 export function wireCreatorOffers() {
   const run = () => {
-    if (location.hash.replace(/^#/, "") === "bids" && store.s.session.signedIn)
+    if (here().replace(/^#/, "") === "bids" && store.s.session.signedIn)
       bus.dispatchEvent(new Event("refresh"));
   };
   /* an offer sent while My bids is open shows up when the creator comes back to the tab */

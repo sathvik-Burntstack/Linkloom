@@ -627,7 +627,7 @@ function LoginScreen({ param }) {
           {import.meta.env.VITE_TEST_HOOKS ? null : (
             <p className="login-legal">
               Are you a brand?{" "}
-              <a className="btn-q" href="brand.html#login">
+              <a className="btn-q" href="/brand#login">
                 Brand sign-in
               </a>
             </p>

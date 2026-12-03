@@ -41,6 +41,23 @@ function apiPreconnect(origin) {
   };
 }
 
+/* Clean addresses (/signin, /brand, /app), as Vercel serves them with "cleanUrls" in vercel.json: the local dev and
+   preview servers map them to the .html pages the same way, so the app's links work everywhere. */
+const PAGES = ["signin", "brand", "app"];
+function cleanUrls() {
+  const rewrite = (req, _res, next) => {
+    const [path, q = ""] = req.url.split("?");
+    const name = path.replace(/^\/|\/$/g, "");
+    if (PAGES.includes(name)) req.url = `/${name}.html${q ? "?" + q : ""}`;
+    next();
+  };
+  return {
+    name: "linkloom-clean-urls",
+    configureServer: server => void server.middlewares.use(rewrite),
+    configurePreviewServer: server => void server.middlewares.use(rewrite),
+  };
+}
+
 const BACKEND = "https://collab-api-ewju.onrender.com";
 
 /* Same as the /api rewrite in vercel.json, for `vite` and `vite preview` with VITE_API_BASE_URL=/api. */
@@ -56,6 +73,7 @@ export default defineConfig(({ mode }) => {
     base: "./",
     plugins: [
       react(),
+      cleanUrls(),
       noSampleData(!parity),
       /* a same-site base ("/api") needs no preconnect: the page's own connection is reused */
       apiPreconnect(parity || base.startsWith("/") ? "" : base),

@@ -691,7 +691,8 @@ function Setup() {
       x.session.signedIn = false;
     }, "signed-out");
     D = null;
-    LLD.go("#login");
+    /* live: session.js finishes the sign-out, then opens the sign-in page (see profile.jsx SignOut) */
+    if (!LLD.live) LLD.go("#login");
   };
 
   function save() {

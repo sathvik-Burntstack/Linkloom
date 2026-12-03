@@ -1532,7 +1532,7 @@ function Profile({ param, repaint }) {
                       Email and password{me.email ? ` (${me.email})` : ""}, or Google
                     </span>
                   </span>
-                  <Lq as="a" className="lq-s lq-sm" href="signin.html?role=brand&forgot=1">
+                  <Lq as="a" className="lq-s lq-sm" href="/signin?role=brand&forgot=1">
                     Change password
                   </Lq>
                 </li>

@@ -16,6 +16,7 @@ import { wireCreatorOffers } from "./live/creator-offers";
 import { showSkeleton, wireBusyButtons } from "../../shared/ux";
 import { setAccountMenu } from "../../shared/react/account-menu";
 import { promptSignInSheet, showLoadFailed } from "../../shared/react/session-ui";
+import { here } from "@/shared/addr";
 
 const OPEN_DURING_SETUP = new Set(["setup", "login"]);
 const GUEST_ROUTES = new Set(["home", "jobs", "login"]);
@@ -103,7 +104,7 @@ async function enterSignedIn() {
   try {
     const user = await loadCreator(store);
     if (user.role === "brand") {
-      location.replace("brand.html#home");
+      location.replace("/brand#home");
       return false;
     }
     document.documentElement.classList.remove("is-guest");
@@ -160,7 +161,7 @@ export function initSession() {
     },
     afterSignIn(user) {
       if (user.role === "brand") {
-        location.href = "brand.html#home";
+        location.href = "/brand#home";
         return;
       }
       loading(true);
@@ -182,7 +183,7 @@ export function initSession() {
 
   setSessionLostHandler(() => {
     stopLive();
-    location.href = "signin.html?role=creator&expired=1";
+    location.href = "/signin?role=creator&expired=1";
   });
 
   setGuestRoutes(GUEST_ROUTES);
@@ -197,14 +198,14 @@ export function initSession() {
        which has the creator / brand toggle. */
     if (name === "login") {
       if (signedIn) return firstLogin ? "#setup" : "#home";
-      location.replace(`signin.html?role=creator${/expired/.test(location.hash) ? "&expired=1" : ""}`);
+      location.replace(`/signin?role=creator${/expired/.test(here()) ? "&expired=1" : ""}`);
       return null;
     }
     return signedIn && firstLogin && !OPEN_DURING_SETUP.has(name) ? "#setup" : null;
   });
 
   store.on(why => {
-    if (why === "chat-live" && location.hash === "#messages") LLD.route();
+    if (why === "chat-live" && here() === "#messages") LLD.route();
   });
 
   /* Signing out anywhere (profile, setup) ends the server session too, then hands over to the shared page. */
@@ -213,7 +214,7 @@ export function initSession() {
     const now = store.s.session.signedIn;
     if (was && !now && why === "signed-out") {
       stopLive();
-      void signOut().finally(() => (location.href = "signin.html?role=creator&out=1"));
+      void signOut().finally(() => (location.href = "/signin?role=creator&out=1"));
     }
     was = now;
   });

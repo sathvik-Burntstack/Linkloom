@@ -8,6 +8,7 @@
    and open Edit profile with the missing part marked. */
 import { go } from "./router";
 import { store } from "./store";
+import { here } from "@/shared/addr";
 
 /** A UPI ID: name@bank, one @, no spaces (e.g. ananya@okhdfcbank, 98765 43210@ybl without the space). */
 export const UPI_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
@@ -44,7 +45,7 @@ export function needProfile(returnTo = null, doing = "bid") {
     s.profileReturn = returnTo;
   }, "profile-return");
   window.LLD.toast(`Add ${gapWords(gaps)} to ${doing}. It takes a minute.`, "user");
-  if (location.hash !== "#profile") go("#profile");
+  if (here() !== "#profile") go("#profile");
   /* Edit profile is a sheet over #profile; it registers itself as LLD.openProfileEdit */
   setTimeout(() => window.LLD.openProfileEdit && window.LLD.openProfileEdit(gaps[0][0]), 0);
   return true;

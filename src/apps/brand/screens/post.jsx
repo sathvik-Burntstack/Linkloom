@@ -13,6 +13,7 @@ import { flushSync } from "react-dom";
 import { USAGE_OPTIONS } from "@/shared/live";
 import { Icon, Lq } from "@/shared/react/view";
 import { Glyph } from "./kit";
+import { here } from "@/shared/addr";
 
 const L = window.LLD,
   esc = L.esc;
@@ -379,7 +380,7 @@ function PostForm({ id, j }) {
   function publish(btn) {
     sync();
     /* a complete brand profile comes first (creators see it); this brief stays as a draft meanwhile */
-    if (L.needProfile && L.needProfile(location.hash || "#post")) return;
+    if (L.needProfile && L.needProfile(here() || "#post")) return;
     S.tried = true;
     S.shown = true;
     const e = check(true);
@@ -529,7 +530,7 @@ function PostForm({ id, j }) {
             data-needprof=""
             onClick={() => {
               try {
-                sessionStorage.setItem("ll-brand-profile-return", location.hash || "#post");
+                sessionStorage.setItem("ll-brand-profile-return", here() || "#post");
               } catch (x) {
                 /* no storage: the brand finds the way back */
               }

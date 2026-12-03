@@ -2,6 +2,7 @@
    Screens live in screens/<name>.js and call LLD.register(). Money is always integer paise. */
 import { mountView, outletNote } from "@/shared/react/view";
 import { closeSheet, openSheet, toast } from "@/shared/react/overlays";
+import { here } from "@/shared/addr";
 
 (() => {
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -92,12 +93,12 @@ import { closeSheet, openSheet, toast } from "@/shared/react/overlays";
     if (booted) route();
   };
   const parse = () => {
-    const h = location.hash.replace(/^#/, "");
+    const h = here().replace(/^#/, "");
     const i = h.indexOf("-");
     return i < 0 ? { name: h, param: null } : { name: h.slice(0, i), param: h.slice(i + 1) };
   };
   const go = hash => {
-    if (location.hash === hash) {
+    if (here() === hash) {
       if (booted) route(); // before boot the hash is all there is; boot routes to it (F4)
     } else location.hash = hash;
   };
