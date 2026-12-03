@@ -29,7 +29,7 @@ import {
   usageText,
   isSuspended,
 } from "../../../shared/live";
-import { KYC_AFTER_ACCEPT, kycOwedFor } from "../flags"; // not core/kyc-gate: that imports the store (cycle)
+import { CREATOR_KYC, KYC_AFTER_ACCEPT, kycOwedFor } from "../flags"; // not core/kyc-gate: that imports the store (cycle)
 
 /* ---------- backend rows (only the fields the app reads) ---------- */
 
@@ -434,6 +434,9 @@ function bidContext(d) {
   };
 }
 
+/* while the ID check is off (flags.js CREATOR_KYC) its notifications are hidden too */
+const kycShown = n => CREATOR_KYC || !String((n && n.type) || "").startsWith("kyc");
+
 export function mapNotification(n) {
   const data = n.data || {};
   const type = String(n.type || "");
@@ -732,7 +735,7 @@ export async function loadCreator(st) {
       .map(b => mapBid(b, s.jobs));
     s.active = orders.map(mapOrder);
     s.threads = convs.map(c => mapThread(c, s.active));
-    s.notifications = notifs.map(mapNotification);
+    s.notifications = notifs.filter(kycShown).map(mapNotification);
     s.me.totalBids = s.bids.length;
     s.me.completedJobs = s.active.filter(a => a.stage === "approved").length;
     s.me.reviews = reviews.map(r => ({
@@ -815,7 +818,7 @@ function wireLive() {
       }, "chat-live");
       return;
     }
-    if (e.event === "notification") {
+    if (e.event === "notification" && kycShown(e.notification)) {
       const n = mapNotification(e.notification);
       store.set(s => {
         if (!s.notifications.some(x => x.id === n.id)) s.notifications.unshift(n);
@@ -877,7 +880,7 @@ export async function refreshSoft() {
         return a;
       });
     }
-    if (notifs) s.notifications = notifs.map(mapNotification);
+    if (notifs) s.notifications = notifs.filter(kycShown).map(mapNotification);
   }, "live-refresh");
   void refreshThreads().catch(() => undefined);
 }
@@ -887,7 +890,10 @@ export async function refreshSoft() {
 /** Wording for an error a screen shows inline. */
 export function errorText(e) {
   if (e instanceof ApiError) {
-    if (e.code === "KYC_REQUIRED") return "Verify your ID first. Your draft is saved.";
+    if (e.code === "KYC_REQUIRED")
+      return CREATOR_KYC
+        ? "Verify your ID first. Your draft is saved."
+        : "We couldn't send this yet. Write to support@linkloom.in and our team will sort it out. Your draft is saved.";
     return e.message;
   }
   return "Something went wrong. Please try again.";

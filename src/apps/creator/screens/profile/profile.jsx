@@ -11,6 +11,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { kycWaitText } from "../../core/kyc-gate";
+import { CREATOR_KYC } from "../../flags";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { PhotoFrame } from "@/shared/react/photo-viewer";
 import { deletionAsked, openDeleteAccount, requestHref } from "@/shared/react/delete-account";
@@ -534,29 +535,32 @@ function Profile({ brand, setBrand, edit, repaint }) {
               <dt>Date of birth</dt>
               <dd className="num">{me.dob ? LLD.fmtDate(me.dob, { year: true }) + " · " + age : "—"}</dd>
             </div>
-            <div>
-              <dt>ID check (optional)</dt>
-              <dd>
-                <span className={`pill ${kc}`}>
-                  {k.status === "verified" ? (
-                    <Icon n="check" />
-                  ) : ["action_needed", "rejected"].includes(k.status) ? (
-                    <Icon n="alert" />
+            {/* the ID check is switched off for now (flags.js CREATOR_KYC) */}
+            {CREATOR_KYC ? (
+              <div>
+                <dt>ID check (optional)</dt>
+                <dd>
+                  <span className={`pill ${kc}`}>
+                    {k.status === "verified" ? (
+                      <Icon n="check" />
+                    ) : ["action_needed", "rejected"].includes(k.status) ? (
+                      <Icon n="alert" />
+                    ) : null}
+                    {kt}
+                  </span>
+                  <span className="t-cap muted">{kn}</span>
+                  {k.status !== "verified" ? (
+                    <Lq as="a" className="lq-s lq-sm profile-kyc-go" href="#kyc">
+                      {k.status === "not_started"
+                        ? "Start"
+                        : k.status === "under_review"
+                          ? "See status"
+                          : "Fix it"}
+                    </Lq>
                   ) : null}
-                  {kt}
-                </span>
-                <span className="t-cap muted">{kn}</span>
-                {k.status !== "verified" ? (
-                  <Lq as="a" className="lq-s lq-sm profile-kyc-go" href="#kyc">
-                    {k.status === "not_started"
-                      ? "Start"
-                      : k.status === "under_review"
-                        ? "See status"
-                        : "Fix it"}
-                  </Lq>
-                ) : null}
-              </dd>
-            </div>
+                </dd>
+              </div>
+            ) : null}
             <div>
               <dt>Payouts go to</dt>
               <dd className="num">

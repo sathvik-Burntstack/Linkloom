@@ -20,6 +20,7 @@ import { setAccountMenu } from "../../shared/react/account-menu";
 import { promptSignInSheet, showLoadFailed } from "../../shared/react/session-ui";
 import { here } from "@/shared/addr";
 import { LOCKED_UNTIL_APPROVED, approved, lockedText } from "./core/kyc-gate";
+import { CREATOR_KYC } from "./flags";
 
 const OPEN_DURING_SETUP = new Set(["setup", "login"]);
 const GUEST_ROUTES = new Set(["home", "jobs", "login"]);
@@ -205,6 +206,8 @@ export function initSession() {
       return null;
     }
     if (signedIn && firstLogin && !OPEN_DURING_SETUP.has(name)) return "#setup";
+    /* the ID check is switched off for now (flags.js): an old link or notification to it opens Home */
+    if (name === "kyc" && !CREATOR_KYC) return "#home";
     /* collabs, bids, deals, earnings and messages wait for a Super admin to approve the ID check (core/kyc-gate.js) */
     if (signedIn && LOCKED_UNTIL_APPROVED.has(name) && !approved()) {
       setTimeout(() => LLD.toast(lockedText(), "shield"), 0);

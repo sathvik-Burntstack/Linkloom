@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { LLD, store } from "@/apps/creator/core";
 import { ApiError } from "@/shared/api/client";
 import { needProfile } from "@/apps/creator/core/profile-gate";
-import { BID_BEFORE_KYC } from "@/apps/creator/flags";
+import { BID_BEFORE_KYC, CREATOR_KYC } from "@/apps/creator/flags";
 import { creatorApi, refreshSoft } from "./creator";
 import { amount, day, nameOf } from "../../../shared/live";
 import { Icon, Lq, Photo } from "@/shared/react/view";
@@ -53,6 +53,10 @@ function OfferCard({ o, onGone }) {
     } catch (x) {
       setBusy(false);
       if (x instanceof ApiError && x.code === "KYC_REQUIRED") {
+        if (!CREATOR_KYC) {
+          setErr("We couldn't accept this yet. Write to support@linkloom.in and our team will sort it out.");
+          return;
+        }
         store.set(s => (s.kyc.returnTo = "#bids"), "kyc-return");
         LLD.go("#kyc");
         return;

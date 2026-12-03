@@ -1,7 +1,7 @@
 /* Bid gate. A creator bids only once the basic profile is complete (photo and UPI ID: core/profile-gate.js) AND a
    Linkloom Super admin has approved the ID check (kyc.status "verified"; see flags.js). Otherwise Bid opens #kyc and
    comes back to the bid form once verified. The server may also answer KYC_REQUIRED; the bid form then opens #kyc. */
-import { BID_BEFORE_KYC, KYC_AFTER_ACCEPT, kycOwedFor } from "../flags";
+import { BID_BEFORE_KYC, CREATOR_KYC, KYC_AFTER_ACCEPT, kycOwedFor } from "../flags";
 
 import { today } from "./clock";
 import { needProfile } from "./profile-gate";
@@ -10,6 +10,14 @@ import { store } from "./store";
 
 /** Opens the ID check and remembers where to send the creator once verified. */
 export const openKyc = (returnTo = null) => {
+  if (!CREATOR_KYC) {
+    /* the step is hidden (flags.js): only the server can still ask for it, so say who can sort it out */
+    window.LLD.toast(
+      "We couldn't do that yet. Write to support@linkloom.in and our team will sort it out.",
+      "alert",
+    );
+    return;
+  }
   store.set(s => {
     s.kyc.returnTo = returnTo;
   }, "kyc-return");

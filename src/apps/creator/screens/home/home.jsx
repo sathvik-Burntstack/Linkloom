@@ -7,6 +7,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { flushSync } from "react-dom";
 import { BEST_FIT_MIN, BriefCard, StatusPill } from "../../ui/brief-card";
 import { KYC_AFTER_ACCEPT, approved, kycOwed, kycWaitText, openKyc } from "../../core/kyc-gate";
+import { CREATOR_KYC } from "../../flags";
 import { gapWords, needProfile, profileGaps } from "../../core/profile-gate";
 import { storedUser } from "@/shared/api/client";
 import { firstTime } from "@/shared/ux";
@@ -736,7 +737,8 @@ function HomeScreen() {
         </section>
       ) : null}
       {/* the missing photo or UPI ID first, then the ID check until a Super admin approves it (KycBar hides once verified) */}
-      {cheer && cheer.kyc ? null : s.kyc.status !== "under_review" && profileGaps(s).length ? (
+      {cheer && cheer.kyc ? null : !CREATOR_KYC ||
+        (s.kyc.status !== "under_review" && profileGaps(s).length) ? (
         <ProfileBar s={s} />
       ) : (
         <KycBar k={s.kyc} />
