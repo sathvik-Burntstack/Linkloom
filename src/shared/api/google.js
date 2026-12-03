@@ -24,8 +24,9 @@ const NO_BUTTON = "Google sign-in didn't start. Try again, or use your email.";
    https://linkloom.burntstack.in/signin (and every other origin that serves the app, plus /signin). */
 const UA = typeof navigator === "undefined" ? "" : navigator.userAgent || "";
 const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && (navigator.maxTouchPoints || 0) > 1);
-export const PHONE_GOOGLE =
-  typeof window !== "undefined" && (IOS || /Android/.test(UA) || matchMedia("(pointer: coarse)").matches);
+/* 2026-12-03, later: Safari on the Mac didn't open Google's window from the invisible button either, so every browser
+   now goes to Google's page and back. The popup-button code below stays, unused, in case it's wanted again. */
+export const PHONE_GOOGLE = typeof window !== "undefined";
 /* Apps' own browsers (Instagram, Facebook, LinkedIn, Snapchat, TikTok, X, Android web views): Google refuses to
    sign anyone in inside them ("disallowed_useragent"), so the person has to open the page in Safari or Chrome. */
 const IN_APP =
