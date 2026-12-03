@@ -107,7 +107,7 @@ export function emptyCreatorState() {
     reports: [],
     bidDrafts: {},
     justSent: null,
-    bidRules: { minPaise: 100000, overBudgetPct: 25, whyMin: 40, whyMax: 500, maxLinks: 5 },
+    bidRules: { minPaise: 100000, overBudgetPct: 0, whyMin: 40, whyMax: 500, maxLinks: 5 },
     payoutMethods: [],
     workUI: { activeFilter: "all", earnRange: "fy", earnFilter: "all" },
   };

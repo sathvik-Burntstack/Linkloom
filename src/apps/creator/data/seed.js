@@ -576,7 +576,7 @@ Object.assign(draft, {
   bidDrafts: {} /* jobId -> unsent bid form, kept through the KYC detour */,
   justSent: null /* bid id to highlight once on My Bids */,
   /* sample bid rules: platform minimum and how far over the brand budget a bid may go */
-  bidRules: { minPaise: 100000, overBudgetPct: 25, whyMin: 40, whyMax: 500, maxLinks: 5 },
+  bidRules: { minPaise: 100000, overBudgetPct: 0, whyMin: 40, whyMax: 500, maxLinks: 5 },
 });
 
 /* Builder C (work, chat, money) additions. Only adds missing fields and new rows; nothing existing is renamed or changed.

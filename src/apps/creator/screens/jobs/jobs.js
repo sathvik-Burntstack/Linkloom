@@ -24,7 +24,7 @@
     s.bidDrafts = s.bidDrafts || {};
     s.saved = s.saved || [];
     s.bidRules = Object.assign(
-      { minPaise: 100000, overBudgetPct: 25, whyMin: 40, whyMax: 500, maxLinks: 5 },
+      { minPaise: 100000, overBudgetPct: 0, whyMin: 40, whyMax: 500, maxLinks: 5 },
       s.bidRules || {},
     );
     return s;

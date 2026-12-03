@@ -310,7 +310,8 @@ function BidForm({ j }) {
   const today = K.todayISO(),
     minDate = addDays(today, 1),
     maxDate = j.deadline;
-  const maxPaise = Math.round((j.budget * (1 + R.overBudgetPct / 100)) / 100) * 100;
+  /* no bids above the brand's budget (product decision, 2026-12-03: overBudgetPct is 0) */
+  const maxPaise = Math.round((j.budget * (1 + (R.overBudgetPct || 0) / 100)) / 100) * 100;
   const pf = s.me.platforms[j.platform];
   const portfolio = (s.me.portfolio || []).map(p => ({ ...p, chk: checkUrl(p.url) })).filter(p => p.chk.ok);
   const d =
@@ -366,7 +367,11 @@ function BidForm({ j }) {
     const price = readPrice();
     if (!price) e.price = "Enter your price in rupees.";
     else if (price < R.minPaise) e.price = `The lowest bid on Linkloom is ${L.inr(R.minPaise)}.`;
-    else if (price > maxPaise) e.price = `This brand takes bids up to ${L.inr(maxPaise)}.`;
+    else if (price > maxPaise)
+      e.price =
+        maxPaise <= j.budget
+          ? `This brand's budget is ${L.inr(maxPaise)}. Bid that or less.`
+          : `This brand takes bids up to ${L.inr(maxPaise)}.`;
     const why = v.why.trim();
     if (!why) e.why = "Tell the brand why this price is fair.";
     else if (why.length < R.whyMin)
@@ -646,8 +651,8 @@ function BidForm({ j }) {
                 ))}
               </div>
               <p className="help" id="bidPriceHelp">
-                Indian rupees (INR). Budget {L.inr(j.budget)}; this brand takes bids from {L.inr(R.minPaise)}{" "}
-                to {L.inr(maxPaise)}.
+                Indian rupees (INR). Budget {L.inr(j.budget)}. Bid between {L.inr(R.minPaise)} and{" "}
+                {L.inr(maxPaise)}, never more than the brand's budget.
               </p>
               <p className="err" id="bidPriceErr">
                 {msg("price")}
