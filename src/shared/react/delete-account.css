@@ -1,0 +1,80 @@
+/* Delete account sheet (delete-account.jsx). The red button: an outlined or filled liquid button in the error colour. */
+.lq-danger {
+  --c: var(--ll-err-fg);
+  --on: #fff;
+  --fill: #8f2716;
+  --on-fill: #fff;
+  --strong: var(--ll-err-fg);
+  --tx: var(--ll-err-fg);
+}
+.lq-danger .ic,
+.lq-danger svg {
+  width: 16px;
+  height: 16px;
+}
+.dacc {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dacc > p {
+  margin: 0;
+}
+.dacc-list {
+  margin: 0;
+  padding: 16px 16px 16px 36px;
+  border: 1px solid var(--ll-rule);
+  border-radius: var(--r-md, 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dacc .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dacc textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  font: inherit;
+}
+.dacc-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dacc-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--ll-err-fg);
+}
+.dacc .err:empty {
+  display: none;
+}
+.dacc-pill {
+  align-self: flex-start;
+}
+.dacc-ok {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+}
+.dacc-ok svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+/* the page row once a request is sent */
+.dacc-asked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

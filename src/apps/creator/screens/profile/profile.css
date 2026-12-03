@@ -580,6 +580,30 @@
   padding-top: 24px;
   border-top: 1px solid var(--ll-rule);
 }
+/* delete account: its own row under Sign out, the button in the error colour */
+.profile-del {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--ll-err-bg);
+  border-radius: var(--r-md);
+}
+.profile-del p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.profile-del .ic {
+  width: 16px;
+  height: 16px;
+}
 
 /* edit sheet */
 .profile-pe {

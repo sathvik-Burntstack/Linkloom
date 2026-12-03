@@ -1,10 +1,10 @@
 /* Shared sign-in page: pick a side, then sign in with a password, or sign up. Everything is email-only: there is no
    mobile-number sign-in or SMS code anywhere in the app.
    - Sign in: email, password.
-   - Sign up: name (and brand name for brands), email with Verify beside it, the emailed one-time code underneath,
-     then password and confirm password. The email is verified once, here; after that the account signs in with it.
-   - Forgot password: a code emailed to them signs them in, then they choose a new password (/auth/password/change/).
-     A new account found this way finishes signing up as usual.
+   - Sign up: name (and brand name for brands), email, password and confirm password, in one step. No emailed code:
+     the email service is down, so codes are off since 2026-12-03 (registerAccount, POST /v1/auth/register/).
+   - Google: a new Google account adds its name (and brand name) and a password here (/signup/complete/).
+   - Forgot password: no code either. Our team resets it by hand: the page says to email support, or use Google.
    The chosen colour carries the person into that dashboard.
    React: signin.html keeps the page frame (rings, logo); the card and the lede are drawn here, into the same elements. */
 import "./signin.css";
@@ -16,15 +16,13 @@ import { gsap } from "../../shared/vendor-gsap";
 import { attachGoogle, preloadGoogle } from "../../shared/api/google";
 import {
   authMessage,
-  changePassword,
   completeSignup,
   emailDestination,
   fetchMe,
   googleSignIn,
+  isEmailTaken,
   passwordSignIn,
-  requestOtp,
-  signOut,
-  verifyOtp,
+  registerAccount,
 } from "../../shared/api/auth";
 import { ApiError, clearAuth, isSignedIn } from "../../shared/api/client";
 
@@ -112,26 +110,15 @@ function SignIn() {
     S.current = {
       role: q.get("role") === "brand" ? "brand" : "creator",
       mode: q.get("join") ? "signup" : q.get("forgot") ? "reset" : "signin",
-      /* set once a code (or Google, or a password) has signed the person in on this page */
+      /* a new account that Google (or a session already on this device) signed in, still adding its details */
       verifiedUser: null,
-      /* "code": verified with the emailed code here; "other": Google or an existing session */
+      /* "other": Google or an existing session */
       verifiedBy: null,
       /* the account is new and still needs its name (and brand name) */
       needsProfile: false,
-      /* an existing account that signed in with a code ("Forgot password?") and is choosing a password */
-      setPw: false,
-      challengeId: "",
-      dest: null,
-      cooldownEnd: 0,
-      cooldownTimer: 0,
       busy: false,
-      vstate: "verify",
-      otpHidden: true,
-      otpRO: false,
       errs: {},
       inv: {},
-      emailOk: "",
-      codeHelp: null,
       goBusy: null,
       suGoBusy: null,
       eyes: {},
@@ -154,7 +141,7 @@ function SignIn() {
     suName: useRef(null),
     suBrand: useRef(null),
     suEmail: useRef(null),
-    otp: useRef(null),
+    reset: useRef(null),
     suPw: useRef(null),
     suPw2: useRef(null),
     go: useRef(null),
@@ -207,37 +194,11 @@ function SignIn() {
     }
   }
 
-  function verifyState(v) {
-    s.vstate = v;
-  }
-  function paintResend() {
-    clearInterval(s.cooldownTimer);
-    const tickDown = () => {
-      const left = Math.ceil((s.cooldownEnd - Date.now()) / 1000);
-      if (left > 0) s.codeHelp = { left };
-      else {
-        clearInterval(s.cooldownTimer);
-        s.codeHelp = { resend: true };
-      }
-      draw();
-    };
-    tickDown();
-    s.cooldownTimer = window.setInterval(tickDown, 1000);
-  }
   function resetVerification() {
     if (s.verifiedUser) clearAuth();
     s.verifiedUser = null;
     s.verifiedBy = null;
     s.needsProfile = false;
-    s.setPw = false;
-    s.challengeId = "";
-    s.dest = null;
-    clearInterval(s.cooldownTimer);
-    s.otpHidden = true;
-    if (R.otp.current) R.otp.current.value = "";
-    s.otpRO = false;
-    s.emailOk = "";
-    verifyState("verify");
   }
   function setMode(m, focus = true) {
     if (m === "signin" || (m === "reset" && s.verifiedUser)) resetVerification();
@@ -248,11 +209,13 @@ function SignIn() {
     if (focus)
       (m === "signin"
         ? R.email
-        : s.verifiedUser
-          ? R.suPw
-          : showNames()
-            ? R.suName
-            : R.suEmail
+        : m === "reset"
+          ? R.reset
+          : s.verifiedUser
+            ? R.suPw
+            : showNames()
+              ? R.suName
+              : R.suEmail
       ).current.focus();
   }
   const setBusy = (k, on, text) => {
@@ -301,76 +264,8 @@ function SignIn() {
     }
   }
 
-  /* ---------- sign up: the email and its code ---------- */
-  async function sendCode(resend = false) {
-    if (s.busy) return;
-    const d = emailDestination(R.suEmail.current.value);
-    if (!d) {
-      setErr("suEmail", "suEmailErr", badEmail(R.suEmail.current.value));
-      draw();
-      R.suEmail.current.focus();
-      shake();
-      return;
-    }
-    s.dest = d;
-    s.busy = true;
-    verifyState("sending");
-    if (resend) s.codeHelp = { text: "Sending a new code…" };
-    draw();
-    try {
-      const ch = await requestOtp(d.channel, d.destination);
-      s.challengeId = ch.challengeId;
-      s.cooldownEnd = Date.now() + 30000;
-      R.otp.current.value = "";
-      setErr("otp", "suOtpErr", "");
-      s.otpHidden = false;
-      verifyState("change");
-      paintResend();
-      R.otp.current.focus();
-    } catch (er) {
-      verifyState(s.otpHidden ? "verify" : "change");
-      if (s.otpHidden) setErr("suEmail", "suEmailErr", authMessage(er));
-      else setErr("otp", "suOtpErr", authMessage(er));
-      draw();
-      shake();
-    } finally {
-      s.busy = false;
-      draw();
-    }
-  }
-  async function checkCode() {
-    const otp = R.otp.current;
-    if (s.busy || !/^\d{6}$/.test(otp.value)) return;
-    s.busy = true;
-    s.otpRO = true;
-    clearInterval(s.cooldownTimer);
-    s.codeHelp = { text: "Checking the code…" };
-    draw();
-    try {
-      const user = await verifyOtp(s.challengeId, otp.value, remember());
-      s.busy = false;
-      verified(user, "code");
-    } catch (er) {
-      s.busy = false;
-      setErr("otp", "suOtpErr", authMessage(er));
-      s.otpRO = false;
-      draw();
-      otp.select();
-      paintResend();
-      shake();
-    }
-  }
-  /** The sign-up code matched an email that already has an account. */
-  async function alreadyRegistered() {
-    const email = R.suEmail.current.value;
-    /* finish signing out first, so it can't clear a password sign-in made straight after */
-    s.busy = true;
-    s.codeHelp = { text: "Checking…" };
-    draw();
-    await signOut();
-    s.busy = false;
-    resetVerification();
-    R.suEmail.current.value = email;
+  /** The email typed to sign up already has an account: point them to sign-in. */
+  function alreadyRegistered(email) {
     s.inv.suEmail = "true";
     s.errs.suEmailErr = (
       <>
@@ -387,131 +282,73 @@ function SignIn() {
         >
           Sign in with your password
         </button>
-        , or use{" "}
-        <button
-          className="link"
-          type="button"
-          data-to-code=""
-          onClick={() => {
-            setMode("reset");
-            R.suEmail.current.value = email;
-          }}
-        >
-          Forgot password?
-        </button>{" "}
-        to get a code by email.
+        .
       </>
     );
-    draw();
-    shake();
   }
-  /** The person is signed in (code, Google, or an existing session). A new account adds its details and a password. */
+  /** Google (or a session already on this device) signed in a new account: it adds its details and a password. */
   function verified(user, by) {
-    if (!isNew(user)) {
-      /* Creating an account with an email that already has one: never sign in silently. End the session the code
-         just opened and point them to sign-in. */
-      if (s.mode === "signup") return void alreadyRegistered();
-      /* "Forgot password?": the code signed the account in; now they choose the password to use from now on */
-      s.verifiedUser = user;
-      s.verifiedBy = by;
-      s.needsProfile = false;
-      s.setPw = true;
-      s.otpHidden = true;
-      s.otpRO = false;
-      clearInterval(s.cooldownTimer);
-      verifyState("done");
-      setErr("suEmail", "suEmailErr", "");
-      s.emailOk = by === "code" && s.dest ? `${s.dest.destination} is verified.` : "";
-      if (user.role && user.role !== s.role) setRole(user.role, false);
-      else paint();
-      R.suPw.current.focus();
-      return;
-    }
     s.verifiedUser = user;
     s.verifiedBy = by;
     s.needsProfile = isNew(user);
-    s.otpHidden = true;
-    s.otpRO = false;
-    clearInterval(s.cooldownTimer);
-    verifyState("done");
     setErr("suEmail", "suEmailErr", "");
-    s.emailOk = by === "code" && s.dest ? `${s.dest.destination} is verified.` : "";
-    if (s.mode === "signin") s.mode = "signup";
+    if (s.mode !== "signup") s.mode = "signup";
     if (!R.suName.current.value && user.fullName) R.suName.current.value = String(user.fullName);
     paint();
     (!R.suName.current.value ? R.suName : R.suPw).current.focus();
   }
 
-  /* ---------- sign up: create the account and save the password ---------- */
+  /* ---------- sign up: name (+ brand name), email, password; or a Google account adding its details ---------- */
   async function signUp(e) {
     e.preventDefault();
     if (s.busy) return;
     s.errs.suErr = "";
-    const names = showNames();
     const brand = s.role === "brand";
+    const viaGoogle = !!s.verifiedUser;
     const n = R.suName.current.value.trim(),
       b = R.suBrand.current.value.trim(),
       pw = R.suPw.current.value,
       pw2 = R.suPw2.current.value;
+    const d = viaGoogle ? null : emailDestination(R.suEmail.current.value);
     let bad = null;
     const flag = (input, id, msg) => {
       setErr(input, id, msg);
       if (msg && !bad) bad = R[input].current;
     };
-    if (names) {
-      flag("suName", "suNameErr", n.length < 2 ? "Enter your name." : "");
-      if (brand) flag("suBrand", "suBrandErr", b.length < 2 ? "Enter your brand name." : "");
-    }
-    if (!s.verifiedUser) {
-      if (s.otpHidden) flag("suEmail", "suEmailErr", "Verify your email first.");
-      else flag("otp", "suOtpErr", "Enter the 6-digit code we sent you.");
-    }
-    if (names || s.setPw) {
-      const miss = missing(pw);
-      flag(
-        "suPw",
-        "suPwErr",
-        !pw ? "Choose a password." : miss.length ? `Your password needs ${listText(miss)}.` : "",
-      );
-      flag(
-        "suPw2",
-        "suPw2Err",
-        !pw2 ? "Type the password again to confirm it." : pw2 !== pw ? "The two passwords don't match." : "",
-      );
-    }
+    flag("suName", "suNameErr", n.length < 2 ? "Enter your name." : "");
+    if (brand) flag("suBrand", "suBrandErr", b.length < 2 ? "Enter your brand name." : "");
+    if (!viaGoogle) flag("suEmail", "suEmailErr", d ? "" : badEmail(R.suEmail.current.value));
+    const miss = missing(pw);
+    flag(
+      "suPw",
+      "suPwErr",
+      !pw ? "Choose a password." : miss.length ? `Your password needs ${listText(miss)}.` : "",
+    );
+    flag(
+      "suPw2",
+      "suPw2Err",
+      !pw2 ? "Type the password again to confirm it." : pw2 !== pw ? "The two passwords don't match." : "",
+    );
     if (bad) {
       draw();
       bad.focus();
       shake();
       return;
     }
-    if (s.setPw) {
-      setBusy("suGoBusy", true, "Saving…");
-      draw();
-      try {
-        await changePassword(pw);
-        open(s.verifiedUser.role || s.role);
-      } catch (err) {
-        const pwMsg = err instanceof ApiError ? err.field("password") || err.field("confirmPassword") : null;
-        if (pwMsg) setErr("suPw", "suPwErr", pwMsg);
-        else s.errs.suErr = authMessage(err);
-        shake();
-        setBusy("suGoBusy", false, "Save password and sign in");
-        draw();
-      }
-      return;
-    }
     setBusy("suGoBusy", true, "Creating your account…");
     draw();
+    const details = {
+      role: s.role,
+      fullName: n,
+      ...(brand ? { brandName: b } : { displayName: n }),
+      password: pw,
+    };
     try {
-      /* one call: the account's details and its password (API reference v1, 2.6) */
-      const u = await completeSignup({
-        role: s.role,
-        fullName: n,
-        ...(brand ? { brandName: b } : { displayName: n }),
-        password: pw,
-      });
-      const r = u.role || s.role;
+      /* Google: the account exists, so add its details and password. Email: create it in one call, no code. */
+      const u = viaGoogle
+        ? await completeSignup(details)
+        : await registerAccount({ ...details, email: d.destination }, remember());
+      const r = (u && u.role) || s.role;
       if (r !== s.role) setRole(r, false);
       /* new creators fill in their profile next; new brands finish their brand profile */
       handoff(COPY[r].setup);
@@ -521,10 +358,14 @@ function SignIn() {
       const pwMsg = x?.field("password") || x?.field("confirmPassword");
       const nameMsg = x?.field("fullName") || x?.field("displayName");
       const brandMsg = x?.field("brandName");
+      const taken = !viaGoogle && isEmailTaken(err);
+      const emailMsg = !viaGoogle && !taken ? x?.field("email") : null;
+      if (taken) alreadyRegistered(d.destination);
+      if (emailMsg) setErr("suEmail", "suEmailErr", emailMsg);
       if (pwMsg) setErr("suPw", "suPwErr", pwMsg);
       if (nameMsg) setErr("suName", "suNameErr", nameMsg);
       if (brandMsg) setErr("suBrand", "suBrandErr", brandMsg);
-      if (!pwMsg && !nameMsg && !brandMsg) s.errs.suErr = authMessage(err);
+      if (!taken && !emailMsg && !pwMsg && !nameMsg && !brandMsg) s.errs.suErr = authMessage(err);
       shake();
       setBusy("suGoBusy", false, COPY[s.role].create);
       draw();
@@ -659,7 +500,7 @@ function SignIn() {
   const signin = s.mode === "signin";
   const names = showNames();
   const brand = s.role === "brand";
-  const newOnly = !names && !s.setPw;
+  const reset = s.mode === "reset";
   const locked = !!s.verifiedUser && !s.needsProfile;
   const flash = q.get("out")
     ? "You are signed out. Sign in again whenever you are ready."
@@ -668,8 +509,6 @@ function SignIn() {
       : q.get("expired")
         ? "Your session expired, so we signed you out to keep your account safe. Sign in again to continue."
         : "";
-  const v = s.vstate;
-  const help = s.codeHelp;
   const lede = document.querySelector(".lede");
 
   return (
@@ -707,24 +546,22 @@ function SignIn() {
       <h2 className="t-h2" id="formH">
         {signin
           ? "Sign in"
-          : s.setPw
-            ? "Choose a new password"
+          : reset
+            ? "Forgot your password?"
             : names
               ? brand
                 ? "Create your brand account"
                 : "Create your creator account"
-              : "Sign in with a code"}
+              : "Create your account"}
       </h2>
       <p className="help" id="formHelp">
         {signin
           ? "Welcome back. Use the email and password you signed up with."
-          : s.setPw
-            ? "You're signed in. Choose the password you'll sign in with from now on."
-            : names
-              ? s.verifiedBy === "other"
-                ? "Almost there. Add your details and choose a password."
-                : "Verify your email with a code once, then choose a password. You'll sign in with your email and password from now on."
-              : "Forgot your password? We'll email you a one-time code to sign you in, then you can choose a new password."}
+          : reset
+            ? "Our team resets passwords by hand for now. Email us from the address you signed up with and we'll help you get back in."
+            : s.verifiedBy === "other"
+              ? "Almost there. Add your details and choose a password."
+              : "Add your details and choose a password. You'll sign in with your email and password from now on."}
       </p>
       <p className="flash" id="flash" role="status" hidden={!flash}>
         {flash}
@@ -840,8 +677,27 @@ function SignIn() {
         </button>
       </form>
 
-      {/* sign up: name (+ brand name), email + Verify, the emailed code underneath, password, confirm. Also "Forgot password?". */}
-      <form id="signupForm" noValidate hidden={signin} onSubmit={signUp}>
+      {/* forgot password: no emailed code (the email service is down), so our team resets it by hand */}
+      <div className="reset" id="resetBox" hidden={!reset}>
+        <a
+          className="lq"
+          ref={R.reset}
+          href={`mailto:support@linkloom.in?subject=${encodeURIComponent("Reset my password")}&body=${encodeURIComponent(
+            `Please reset the password of my Linkloom ${s.role} account.
+
+Sign-in email: `,
+          )}`}
+        >
+          <span>Email support@linkloom.in</span>
+          <Arrow />
+        </a>
+        <p className="help">
+          If your Google account uses the same email, Continue with Google signs you in straight away.
+        </p>
+      </div>
+
+      {/* sign up: name (+ brand name), email, password, confirm; a new Google account adds its name and password */}
+      <form id="signupForm" noValidate hidden={signin || reset} onSubmit={signUp}>
         <div className="field" data-names="" hidden={!names}>
           <label htmlFor="suName">Your name</label>
           <div className="in">
@@ -882,107 +738,27 @@ function SignIn() {
         </div>
         <div className="field" id="suEmailField" hidden={s.verifiedBy === "other"}>
           <label htmlFor="suEmail">Email</label>
-          <div className="in-row">
-            <div className="in">
-              <input
-                id="suEmail"
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck="false"
-                placeholder="you@example.com"
-                aria-describedby="suEmailErr suEmailOk"
-                aria-invalid={s.inv.suEmail}
-                readOnly={v !== "verify"}
-                ref={R.suEmail}
-                onInput={() => (typed("suEmail", "suEmailErr")(), draw())}
-                onKeyDown={e => {
-                  if (e.key === "Enter" && s.vstate === "verify") {
-                    e.preventDefault();
-                    void sendCode();
-                  }
-                }}
-              />
-            </div>
-            <button
-              className={`vbtn${v === "done" ? " is-ok" : ""}`}
-              type="button"
-              id="suVerify"
-              disabled={v === "sending" || v === "done"}
-              onClick={() => {
-                if (s.vstate === "change") {
-                  resetVerification();
-                  draw();
-                  R.suEmail.current.focus();
-                } else void sendCode();
-              }}
-            >
-              {{ verify: "Verify", sending: "Sending…", change: "Change", done: "Verified" }[v]}
-            </button>
+          <div className="in">
+            <input
+              id="suEmail"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck="false"
+              placeholder="you@example.com"
+              aria-describedby="suEmailErr"
+              aria-invalid={s.inv.suEmail}
+              ref={R.suEmail}
+              onInput={() => (typed("suEmail", "suEmailErr")(), draw())}
+            />
           </div>
           <p className="err" id="suEmailErr">
             {err("suEmailErr")}
           </p>
-          <p className="ok" id="suEmailOk" aria-live="polite">
-            {s.emailOk}
-          </p>
         </div>
-        <div className="field" id="suOtpField" hidden={s.otpHidden}>
-          <label htmlFor="suOtp">6-digit code</label>
-          <div className="in">
-            <input
-              id="suOtp"
-              name="one-time-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="123456"
-              aria-describedby="suOtpErr codeHelp"
-              aria-invalid={s.inv.otp}
-              readOnly={s.otpRO}
-              ref={R.otp}
-              onInput={e => {
-                typed("otp", "suOtpErr")();
-                const o = e.currentTarget;
-                o.value = o.value.replace(/\D/g, "").slice(0, 6);
-                draw();
-                if (o.value.length === 6) void checkCode();
-              }}
-              onKeyDown={e => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (!/^\d{6}$/.test(e.currentTarget.value)) {
-                    setErr("otp", "suOtpErr", "Enter the 6-digit code we sent you.");
-                    draw();
-                  } else void checkCode();
-                }
-              }}
-            />
-          </div>
-          <p className="err" id="suOtpErr" aria-live="assertive">
-            {err("suOtpErr")}
-          </p>
-          <p className="help" id="codeHelp" aria-live="polite">
-            {!help ? null : help.text ? (
-              help.text
-            ) : help.left ? (
-              <>
-                Sent to <b>{s.dest.destination}</b>. You can ask for a new code in {help.left} s.
-              </>
-            ) : (
-              <>
-                Sent to <b>{s.dest.destination}</b>. Didn't get it?{" "}
-                <button className="link" type="button" id="resend" onClick={() => void sendCode(true)}>
-                  Send a new code
-                </button>
-              </>
-            )}
-          </p>
-        </div>
-        <div className="field" data-new-only="" hidden={newOnly}>
+        <div className="field" data-new-only="">
           <label htmlFor="suPw">Password</label>
           <div className="in">
             <input
@@ -1013,7 +789,7 @@ function SignIn() {
             ))}
           </ul>
         </div>
-        <div className="field" data-new-only="" hidden={newOnly}>
+        <div className="field" data-new-only="">
           <label htmlFor="suPw2">Confirm password</label>
           <div className="in">
             <input
@@ -1036,28 +812,15 @@ function SignIn() {
         <p className="err form-err" id="suErr" aria-live="assertive">
           {err("suErr")}
         </p>
-        <p className="join" id="skipPw" hidden={!s.setPw}>
-          <button
-            className="link"
-            type="button"
-            id="skipPwBtn"
-            onClick={() => s.verifiedUser && open(s.verifiedUser.role || s.role)}
-          >
-            Not now, open my dashboard
-          </button>
-        </p>
         <button
           className="lq"
           type="submit"
           id="suGo"
           data-new-only=""
-          hidden={newOnly}
           disabled={!!(s.suGoBusy && s.suGoBusy.on)}
           aria-busy={s.suGoBusy ? String(s.suGoBusy.on) : undefined}
         >
-          <span id="suGoL">
-            {(s.suGoBusy && s.suGoBusy.text) || (s.setPw ? "Save password and sign in" : COPY[s.role].create)}
-          </span>
+          <span id="suGoL">{(s.suGoBusy && s.suGoBusy.text) || COPY[s.role].create}</span>
           <Arrow />
         </button>
       </form>
@@ -1125,14 +888,13 @@ function SignIn() {
         </button>
       </div>
       <p className="join" id="haveAcc" hidden={signin}>
-        Already have an account?{" "}
+        {reset ? "Remembered it?" : "Already have an account?"}{" "}
         <button className="link" type="button" id="toSignin" onClick={() => setMode("signin")}>
           Sign in
         </button>
       </p>
       <p className="fine">
-        Your email is verified once with a code, when you sign up. After that you sign in with your email and
-        password.
+        Sign in with your email and password, or with Google.
         <br />
         <span className="pill">
           <svg

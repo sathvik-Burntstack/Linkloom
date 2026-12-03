@@ -538,6 +538,60 @@
 .profile-lg .err:empty {
   display: none;
 }
+/* adjusting: a bigger square on a checkerboard (shows what is transparent), the logo dragged inside it */
+.profile-lg-frame.is-adj {
+  position: relative;
+  display: block;
+  width: 176px;
+  height: 176px;
+  border-radius: var(--r-md);
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #eeedf2 25%, transparent 25%, transparent 75%, #eeedf2 75%),
+    linear-gradient(45deg, #eeedf2 25%, transparent 25%, transparent 75%, #eeedf2 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    8px 8px;
+  touch-action: none;
+  cursor: grab;
+}
+.profile-lg-frame.is-adj.is-drag {
+  cursor: grabbing;
+}
+.profile-lg-frame.is-adj:focus-visible {
+  outline: 2px solid var(--ll-ink-text);
+  outline-offset: 8px;
+}
+.profile-lg-frame .profile-lg-adj {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  padding: 0;
+  object-fit: fill;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.profile-lg-zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.profile-lg-zoom label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.profile-lg-zoom input[type="range"] {
+  flex: 1 1 120px;
+  min-width: 0;
+  accent-color: var(--ll-ink-text);
+}
 
 /* setup nav (focus shell) */
 .profile-setup-nav {
@@ -691,6 +745,10 @@
   }
   .profile-lg-frame span {
     font-size: 48px;
+  }
+  .profile-lg-frame.is-adj {
+    width: 148px;
+    height: 148px;
   }
 }
 

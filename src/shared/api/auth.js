@@ -28,8 +28,9 @@ export async function googleSignIn(idToken, role, remember = true) {
 }
 
 /* ---------- passwords ----------
-   Sign-up checks the email once with a one-time code and sets the password in /signup/complete/.
-   After that the account signs in with its email and password (Collab Backend API Reference v1, section 2.1). */
+   Since 2026-12-03 sign-up takes the email and password straight away, with no emailed code: the email service is
+   down, and codes are off until it works (registerAccount, below). Google sign-ups still add their details and
+   password in /signup/complete/. Every account signs in with its email and password, or Google. */
 export const PASSWORD_LOGIN = "/v1/auth/login/";
 
 /** POST { identifier, password }: the identifier is the account's email. Returns tokens + user. */
@@ -42,6 +43,45 @@ export async function passwordSignIn(d, password, remember = true) {
   saveAuth(t, remember);
   return t.user ?? fetchMe();
 }
+
+/** The backend doesn't take email sign-ups yet (registerAccount got 404 / 405 / 501). */
+export const SIGNUP_OFF = "SIGNUP_OFF";
+
+/** Creates an account with email and password, no emailed code. Returns the signed-in user.
+    POST /v1/auth/register/ { email, password, confirmPassword, role, fullName, brandName | displayName }
+    -> tokens + user, like /login/ (or no tokens, and we sign in with the same email and password).
+    TODO(backend): the endpoint is new (backend changes doc, 2026-12-03); until it exists sign-up points to Google. */
+export async function registerAccount(d, remember = true) {
+  const body = {
+    email: d.email,
+    password: d.password,
+    confirmPassword: d.password,
+    role: d.role,
+    fullName: d.fullName.trim(),
+  };
+  if (d.role === "brand" && d.brandName) body.brandName = d.brandName.trim();
+  if (d.role === "creator") body.displayName = (d.displayName || d.fullName).trim();
+  let t;
+  try {
+    t = await api("/v1/auth/register/", { method: "POST", body, auth: false });
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 405 || e.status === 501))
+      throw new ApiError(e.status, "Email sign-up isn't open yet.", SIGNUP_OFF);
+    throw e;
+  }
+  if (!t || !t.access) return passwordSignIn({ destination: d.email }, d.password, remember);
+  saveAuth(t, remember);
+  const user = t.user;
+  if (user && user.id) setStoredUser(user);
+  return user?.id ? user : fetchMe();
+}
+
+/** An error that means the email already has an account. */
+export const isEmailTaken = e =>
+  e instanceof ApiError &&
+  (/EMAIL_(TAKEN|EXISTS|IN_USE)|ACCOUNT_EXISTS|USER_EXISTS|ALREADY_(REGISTERED|EXISTS)/.test(e.code || "") ||
+    e.status === 409 ||
+    /already|exists|taken|registered/i.test(String(e.field("email") || "")));
 
 /** Sets a new password for the signed-in account. Within 10 minutes of signing in with a code or Google the old
     password is not needed, which is how "Forgot password?" and code-only accounts get one. */
@@ -90,11 +130,13 @@ export function authMessage(e) {
   switch (e.code) {
     case "AUTH_INVALID":
     case "INVALID_CREDENTIALS":
-      return 'That email and password don\'t match. Try again, or use "Forgot password?" to get a code by email.';
+      return 'That email and password don\'t match. Try again, or use "Forgot password?".';
     case "OTP_INVALID":
       return "That code is wrong or has expired. Check it, or ask for a new one.";
     case "OTP_DELIVERY_FAILED":
       return "We couldn't email the code just now. Check the address, then try again in a minute.";
+    case "SIGNUP_OFF":
+      return "Signing up with email isn't open yet. Use Continue with Google below for now.";
     case "GOOGLE_TOKEN_INVALID":
       return "Google sign-in didn't go through. Please try again.";
     case "ACCOUNT_SUSPENDED":

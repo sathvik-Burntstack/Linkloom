@@ -2,7 +2,8 @@
    #setup   first-run brand profile, two short steps: brand (logo, name, website, industry, contact) and billing (legal name, GSTIN, address, accounts email).
             Save lands on #home.
    #profile the brand's own profile, laid out like the creator profile: masthead, an ink band of counts, brand details,
-            billing details, plan ("Brand plan · renews 1 Dec", never a price), sign-in and security (change password, sign out).
+            billing details, plan ("Brand plan · renews 1 Dec", never a price), sign-in and security (change password, sign out,
+            delete account: a request to our team, see src/shared/react/delete-account.jsx).
             "Edit profile" opens a sheet with every brand field plus billing; "Change password" opens its own sheet.
    Validators, choices and the shared counts are in profile-kit.js; the logo picker is logo-picker.jsx. */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import { flushSync } from "react-dom";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { Match, PwField, Rules, focusFirstErr, useErrs } from "./auth-ui";
 import { LogoPicker } from "./logo-picker";
+import { deletionAsked, openDeleteAccount, requestHref } from "@/shared/react/delete-account";
 import {
   ABOUT_MAX,
   CITIES_BY_STATE,
@@ -683,7 +685,7 @@ const SignOutSheet = ({ close }) => (
   <div className="profile-q">
     <p className="muted">
       {L.live
-        ? "You'll sign back in with your password, a one-time code or Google."
+        ? "You'll sign back in with your email and password, or Google."
         : "You'll need your email and password to sign back in."}{" "}
       Collabs, deals and money in escrow are not affected.
     </p>
@@ -1151,6 +1153,7 @@ function Profile({ param, repaint }) {
   const hiredNames = st.hiredIds.map(id => (L.creator(id) || {}).name).filter(Boolean);
   const where = [me.city, me.state].filter(Boolean).join(", ");
   const check = bizCheck(s.kyc);
+  const asked = deletionAsked();
   useLayoutEffect(() => {
     root.current.querySelectorAll(".profile-nums [data-n]").forEach(d => {
       const n = +d.dataset.n;
@@ -1357,10 +1360,12 @@ function Profile({ param, repaint }) {
                   <dt>Sign-in email</dt>
                   <dd>
                     {me.email}
-                    <span className="profile-ok">
-                      <Icon n="check" />
-                      Verified by link
-                    </span>
+                    {L.live ? null : (
+                      <span className="profile-ok">
+                        <Icon n="check" />
+                        Verified by link
+                      </span>
+                    )}
                   </dd>
                 </div>
               ) : null}
@@ -1496,8 +1501,7 @@ function Profile({ param, repaint }) {
                   <span>
                     <b>Sign-in</b>
                     <span className="t-cap muted">
-                      Email and password{me.email ? ` (${me.email})` : ""}, a code sent to your email, or
-                      Google
+                      Email and password{me.email ? ` (${me.email})` : ""}, or Google
                     </span>
                   </span>
                   <Lq as="a" className="lq-s lq-sm" href="signin.html?role=brand&forgot=1">
@@ -1543,6 +1547,37 @@ function Profile({ param, repaint }) {
                   <Icon n="logout" className="ic" />
                   Sign out
                 </Lq>
+              </li>
+              <li>
+                <span>
+                  <b>Delete account</b>
+                  <span className="t-cap muted">
+                    {asked
+                      ? `Requested on ${L.fmtDate(asked.at.slice(0, 10))}. Our team will email you to confirm.`
+                      : "Removes your brand profile and collabs. Our team confirms with you first."}
+                  </span>
+                </span>
+                {asked ? (
+                  <Lq as="a" className="lq-s lq-sm" href={requestHref(asked.id)}>
+                    See the request
+                  </Lq>
+                ) : (
+                  <Lq
+                    className="lq-s lq-sm lq-danger"
+                    data-delacc=""
+                    onClick={() =>
+                      openDeleteAccount({
+                        role: "brand",
+                        email: me.email || sess.email || "",
+                        live: !!L.live,
+                        done: () => repaint("[data-signout]"),
+                      })
+                    }
+                  >
+                    <Icon n="trash" className="ic" />
+                    Delete account
+                  </Lq>
+                )}
               </li>
             </ul>
           </section>

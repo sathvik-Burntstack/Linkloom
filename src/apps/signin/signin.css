@@ -205,3 +205,8 @@ body[data-role=brand] .seg-glide{transform:translateX(100%)}
 .g-spin[hidden]{display:none}
 @keyframes g-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.g-spin{animation-duration:2.4s}}
+
+/* forgot password (2026-12-03): no emailed code, so it links to support */
+.reset{display:flex;flex-direction:column;gap:4px;margin-top:20px}
+.reset[hidden]{display:none}
+a.lq{text-decoration:none}

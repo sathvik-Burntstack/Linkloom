@@ -4,7 +4,8 @@
    "See what brands see" switches to the brand-safe view: no contact details, no date of birth, no KYC or payout data.
    #profile-brand opens straight in that view. Edit profile opens a sheet (profile-edit.jsx, built on the setup kit).
    Layout: header, then the dark Audience band (the one dark block on this screen: the three headline numbers), then
-   section panels --space-section apart: Platforms and audience · Work · Reviews · Private to you.
+   section panels --space-section apart: Platforms and audience · Work · Reviews · Private to you (with Sign out and
+   Delete account: a request to our team, see src/shared/react/delete-account.jsx).
    C7: no languages → no "Creates in" for brands; the owner gets an "Add languages" link to the edit sheet.
    React screen (see src/shared/react/view.jsx). */
 import { useLayoutEffect, useRef, useState } from "react";
@@ -12,6 +13,7 @@ import { flushSync } from "react-dom";
 import { kycWaitText } from "../../core/kyc-gate";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { PhotoFrame } from "@/shared/react/photo-viewer";
+import { deletionAsked, openDeleteAccount, requestHref } from "@/shared/react/delete-account";
 import { openEdit } from "./profile-edit";
 
 const LLD = window.LLD,
@@ -75,7 +77,7 @@ const SignOut = ({ close }) => (
 );
 
 /** One paint of the profile. It is keyed by a version, so a save redraws it from scratch and the numbers count up again. */
-function Profile({ brand, setBrand, edit }) {
+function Profile({ brand, setBrand, edit, repaint }) {
   const root = useRef(null),
     sw = useRef(null);
   useLayoutEffect(() => {
@@ -100,6 +102,7 @@ function Profile({ brand, setBrand, edit }) {
     k = s.kyc,
     sess = s.session,
     st = stats(me);
+  const asked = deletionAsked();
   const [kc, kt, kn0] = STATUS[k.status] || STATUS.not_started;
   const kn = k.status === "under_review" ? "We're checking · " + kycWaitText(k) : kn0;
   const langs = me.languages || [];
@@ -586,6 +589,37 @@ function Profile({ brand, setBrand, edit }) {
               Sign out
             </Lq>
           </div>
+          <div className="profile-del">
+            <p>
+              <b>Delete account</b>
+              <span className="t-cap muted">
+                {asked
+                  ? `Requested on ${LLD.fmtDate(asked.at.slice(0, 10))}. Our team will email you to confirm.`
+                  : "Removes your profile, bids and media kit. Our team confirms with you first."}
+              </span>
+            </p>
+            {asked ? (
+              <Lq as="a" className="lq-s lq-sm" href={requestHref(asked.id)}>
+                See the request
+              </Lq>
+            ) : (
+              <Lq
+                className="lq-s lq-sm lq-danger"
+                data-delacc=""
+                onClick={() =>
+                  openDeleteAccount({
+                    role: "creator",
+                    email: sess.email || me.email || "",
+                    live: !!LLD.live,
+                    done: repaint,
+                  })
+                }
+              >
+                <Icon n="trash" className="ic" />
+                Delete account
+              </Lq>
+            )}
+          </div>
         </section>
       </div>
     </div>
@@ -628,7 +662,15 @@ function ProfileScreen({ param }) {
       if (editNow === edit) editNow = null;
     };
   });
-  return <Profile key={ver} brand={brand} setBrand={setBrand} edit={edit} />;
+  return (
+    <Profile
+      key={ver}
+      brand={brand}
+      setBrand={setBrand}
+      edit={edit}
+      repaint={() => flushSync(() => setVer(v => v + 1))}
+    />
+  );
 }
 
 LLD.register("profile", { title: "Your profile", nav: "profile", Component: ProfileScreen });
