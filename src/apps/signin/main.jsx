@@ -7,7 +7,9 @@
    - Forgot password: no code either. Our team resets it by hand: the page says to email support, or use Google.
    The chosen colour carries the person into that dashboard.
    React: signin.html keeps the page frame (rings, logo); the card and the lede are drawn here, into the same elements. */
-import "../../shared/addr-start"; // first: clean address in the bar (shared/addr.js)
+/* first: on phones Google sends the tab back here with the token after the #, which addr-start would clear */
+import { OUTSIDE_LABEL, takeGoogleReturn } from "../../shared/api/google";
+import "../../shared/addr-start"; // clean address in the bar (shared/addr.js)
 import "./signin.css";
 import "../../shared/analytics";
 import { createPortal, flushSync } from "react-dom";
@@ -435,31 +437,39 @@ function SignIn() {
       setTimeout(stitch, 900);
     }
     /* Google: Google's own button sits invisibly over the designed one */
-    gCtl.current = attachGoogle(
-      R.google.current,
-      async token => {
-        if (s.gState === "busy") return;
-        s.errs.googleErr = "";
-        s.gState = "busy";
-        gCtl.current?.pause(true);
-        draw();
-        try {
-          const user = await googleSignIn(token, s.role, remember());
-          /* an existing account goes straight to its dashboard: the button stays busy until the page changes */
-          if (isNew(user)) {
-            s.gState = "ready";
-            gCtl.current?.pause(false);
-          }
-          await afterSignIn(user);
-          draw();
-        } catch (err) {
+    const onGoogleToken = async token => {
+      if (s.gState === "busy") return;
+      s.errs.googleErr = "";
+      s.gState = "busy";
+      gCtl.current?.pause(true);
+      draw();
+      try {
+        const user = await googleSignIn(token, s.role, remember());
+        /* an existing account goes straight to its dashboard: the button stays busy until the page changes */
+        if (isNew(user)) {
           s.gState = "ready";
           gCtl.current?.pause(false);
-          s.errs.googleErr = authMessage(err);
-          draw();
         }
-      },
+        await afterSignIn(user);
+        draw();
+      } catch (err) {
+        s.gState = "ready";
+        gCtl.current?.pause(false);
+        s.errs.googleErr = authMessage(err);
+        draw();
+      }
+    };
+    gCtl.current = attachGoogle(
+      R.google.current,
+      onGoogleToken,
       (state, msg) => {
+        /* phones: the tab is leaving for Google's sign-in page; Back from there shows the page as it was left */
+        if (state === "busy-redirect") {
+          s.gState = "busy";
+          draw();
+          addEventListener("pageshow", () => ((s.gState = "ready"), draw()), { once: true });
+          return;
+        }
         if (s.gState === "busy") return;
         s.gState = state;
         s.gMsg = state === "failed" ? msg || "" : "";
@@ -467,7 +477,23 @@ function SignIn() {
         s.gHint = "";
         draw();
       },
+      () => ({ role: s.role, remember: remember() }),
     );
+    /* phones: back from Google's sign-in page with the token (or why not) */
+    const back = takeGoogleReturn();
+    if (back) {
+      if (back.extra.role === "brand" || back.extra.role === "creator") s.role = back.extra.role;
+      if (typeof back.extra.remember === "boolean" && R.remember.current)
+        R.remember.current.checked = back.extra.remember;
+      if (back.token) {
+        onGoogleToken(back.token);
+        return;
+      }
+      if (back.error) {
+        s.errs.googleErr = back.error;
+        draw();
+      }
+    }
     /* Already signed in on this device: go straight to the dashboard, or finish signing up. */
     /* (Not when they came to change their password: that starts with a fresh code.) */
     if (isSignedIn() && !q.get("out") && !q.get("forgot")) {
@@ -875,7 +901,7 @@ Sign-in email: `,
               : s.gState === "loading"
                 ? "Loading Google…"
                 : s.gState === "failed"
-                  ? "Try Google again"
+                  ? OUTSIDE_LABEL || "Try Google again"
                   : "Continue with Google"}
           </span>
         </button>

@@ -14,6 +14,101 @@ export const GOOGLE_BLOCKED =
   "Google sign-in couldn't load. A weak connection, or an ad or tracker blocker, can stop it. Try again, or use your email.";
 const NO_BUTTON = "Google sign-in didn't start. Try again, or use your email.";
 
+/* ---------- phones: the whole page goes to Google and comes back (2026-12-03) ----------
+   On phones (iOS Safari, Chrome on iPhone, Android) Google's invisible button opened no window when tapped, so
+   nobody could sign in with Google there. Phones use Google's own sign-in page instead: the tab goes to
+   accounts.google.com and returns to /signin#id_token=…, which the sign-in page reads (takeGoogleReturn) and sends
+   to /v1/auth/google/ like the button's token. Nothing runs in a popup or a cross-site frame, so Safari's blocking
+   of those doesn't matter.
+   Needs, in Google Cloud > Credentials > this OAuth client > Authorized redirect URIs:
+   https://linkloom.burntstack.in/signin (and every other origin that serves the app, plus /signin). */
+const UA = typeof navigator === "undefined" ? "" : navigator.userAgent || "";
+const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && (navigator.maxTouchPoints || 0) > 1);
+export const PHONE_GOOGLE =
+  typeof window !== "undefined" && (IOS || /Android/.test(UA) || matchMedia("(pointer: coarse)").matches);
+/* Apps' own browsers (Instagram, Facebook, LinkedIn, Snapchat, TikTok, X, Android web views): Google refuses to
+   sign anyone in inside them ("disallowed_useragent"), so the person has to open the page in Safari or Chrome. */
+const IN_APP =
+  /Instagram|FBAN|FBAV|FB_IAB|FBIOS|LinkedInApp|Snapchat|musical_ly|TikTok|Twitter|Line\/|; wv\)/i.test(UA);
+const IN_APP_MSG = IOS
+  ? "Google doesn't allow sign-in inside this app's browser. Tap the button to open Linkloom in Safari, or use your email."
+  : "Google doesn't allow sign-in inside this app's browser. Tap the button to open Linkloom in Chrome, or use your email.";
+/** In an app's own browser, the Google button's label: it opens the real browser instead. "" elsewhere. */
+export const OUTSIDE_LABEL = IN_APP ? (IOS ? "Open in Safari for Google" : "Open in Chrome for Google") : "";
+const RETURN_KEY = "ll_google_return";
+const returnUri = () => location.origin + "/signin";
+const rand = () => {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2, "0")).join("");
+};
+
+/** Opens this page in the phone's real browser, out of an app's own browser. */
+function openOutside() {
+  const url = location.href;
+  if (IOS) location.href = "x-safari-" + url;
+  else
+    location.href =
+      "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end";
+}
+
+/** Sends the tab to Google's sign-in. `extra` (role, remember…) comes back with the token. */
+function goToGoogle(extra) {
+  const state = rand(),
+    nonce = rand();
+  try {
+    sessionStorage.setItem(RETURN_KEY, JSON.stringify({ state, extra: extra || {}, at: Date.now() }));
+  } catch {
+    /* private mode with storage off: the return is still accepted below, without the state check */
+  }
+  const p = new URLSearchParams({
+    client_id: CLIENT_ID,
+    redirect_uri: returnUri(),
+    response_type: "id_token",
+    scope: "openid email profile",
+    nonce,
+    state,
+    prompt: "select_account",
+  });
+  location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + p);
+}
+
+/* Read once, when this module loads: the sign-in page imports it before shared/addr-start, which clears the #… from
+   the bar. */
+const RETURNED = (() => {
+  if (typeof location === "undefined" || !/[#&](id_token|error)=/.test(location.hash)) return null;
+  const h = new URLSearchParams(location.hash.slice(1));
+  let saved = null;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null");
+    sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    /* no storage: no saved state to compare */
+  }
+  try {
+    history.replaceState(history.state, "", location.pathname + location.search);
+  } catch {
+    /* the token just stays in the bar until the next screen */
+  }
+  if (saved && saved.state && h.get("state") !== saved.state)
+    return { error: "Google sign-in didn't finish. Please try again.", extra: saved.extra || {} };
+  const err = h.get("error");
+  if (err)
+    return {
+      error:
+        err === "access_denied" ? "" : "Google sign-in didn't finish. Please try again, or use your email.",
+      extra: (saved && saved.extra) || {},
+    };
+  return { token: h.get("id_token") || "", extra: (saved && saved.extra) || {} };
+})();
+
+/** After Google sent the tab back: { token, extra } or { error, extra } (error "" = the person cancelled); else null.
+    Returns it once. */
+export function takeGoogleReturn() {
+  const r = RETURNED;
+  return r && !r.taken ? ((r.taken = true), r) : null;
+}
+
 let loading = null;
 let handler = null;
 
@@ -59,16 +154,45 @@ function init(g) {
   return g;
 }
 
-/** Starts fetching Google's script before the page needs it. */
+/** Starts fetching Google's script before the page needs it (not on phones: they go to Google's page instead). */
 export function preloadGoogle() {
+  if (PHONE_GOOGLE) return;
   load().catch(() => {});
+}
+
+/* the phone version of attachGoogle: the designed button itself sends the tab to Google */
+function attachPhone(button, onState, extra) {
+  let paused = false;
+  const click = e => {
+    if (paused) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (IN_APP) return openOutside();
+    onState?.("busy-redirect");
+    goToGoogle(extra?.());
+  };
+  button.addEventListener("click", click, true);
+  if (IN_APP) onState?.("failed", IN_APP_MSG);
+  else onState?.("ready");
+  return {
+    retry() {},
+    pause(on) {
+      paused = !!on;
+    },
+    stop() {
+      button.removeEventListener("click", click, true);
+    },
+  };
 }
 
 /** Lays Google's button over `button`. `onToken` gets the ID token after the person picks an account; `onState`
     gets "loading", "ready" or "failed" (with a message). Returns { retry, pause, stop }: retry() after a failure,
-    pause(true) while signing in (clicks stop reaching Google's button), stop() removes the overlay. */
-export function attachGoogle(button, onToken, onState) {
+    pause(true) while signing in (clicks stop reaching Google's button), stop() removes the overlay.
+    On phones the button sends the tab to Google instead (see PHONE_GOOGLE); `extra()` gives what the page needs back
+    with the token (takeGoogleReturn), and onState may get "busy-redirect" while the tab leaves. */
+export function attachGoogle(button, onToken, onState, extra) {
   handler = onToken;
+  if (PHONE_GOOGLE) return attachPhone(button, onState, extra);
   const host = document.createElement("div");
   host.className = "gsi-overlay";
   host.setAttribute("aria-hidden", "true");
