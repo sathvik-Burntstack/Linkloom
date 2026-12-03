@@ -69,7 +69,28 @@ export const fmtMobile = d => (d ? "+91 " + String(d).slice(0, 5) + " " + String
 export const cityOther = (state, city) => !!city && !!state && !(CITIES_BY_STATE[state] || []).includes(city);
 
 /* ---------- validators ---------- */
+/** A 10-digit Indian mobile number from what was typed or stored ("+91 98765 43210" → "9876543210"). */
+export const mobileDigits = v => {
+  const d = String(v || "").replace(/\D/g, "");
+  return (d.length === 12 && d.startsWith("91") ? d.slice(2) : d).slice(-10);
+};
+/** "98765 43210" while typing */
+export const fmtMobileInput = v => {
+  const d = String(v || "")
+    .replace(/\D/g, "")
+    .slice(0, 10);
+  return d.length > 5 ? d.slice(0, 5) + " " + d.slice(5) : d;
+};
+
 export const V = {
+  /* required (2026-12-03): the contact person's mobile, so our team can reach the brand */
+  mobile: v => {
+    const d = String(v || "").replace(/\D/g, "");
+    if (!d) return "Enter a mobile number our team can reach you on.";
+    const n = d.length === 12 && d.startsWith("91") ? d.slice(2) : d;
+    if (n.length !== 10) return "Enter all 10 digits.";
+    return /^[6-9]/.test(n) ? "" : "Indian mobile numbers start with 6, 7, 8 or 9.";
+  },
   brand: v => {
     v = v.trim();
     if (!v) return "Enter your brand name, as creators should see it.";
@@ -154,6 +175,7 @@ L.brandMissing = () => {
   return [
     (!brand || brand === "Your brand") && "brand name",
     !String(me.industry || "").trim() && "industry",
+    !/^[6-9]\d{9}$/.test(String(me.mobile || "")) && "mobile number",
     !String(b.legal || "").trim() && "legal name",
     !String(b.address || "").trim() && "billing address",
   ].filter(Boolean);

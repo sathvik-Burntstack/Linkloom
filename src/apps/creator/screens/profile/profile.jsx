@@ -525,12 +525,17 @@ function Profile({ brand, setBrand, edit, repaint }) {
               <dt>Email</dt>
               <dd>{sess.email || "Not added"}</dd>
             </div>
-            {sess.mobile ? (
-              <div>
-                <dt>Mobile</dt>
-                <dd className="num">{sess.mobile}</dd>
-              </div>
-            ) : null}
+            <div>
+              <dt>Mobile</dt>
+              <dd className="num">
+                {sess.mobile || "Not added yet"}
+                {sess.mobile ? null : (
+                  <Lq className="lq-s lq-sm profile-kyc-go" onClick={() => LLD.openProfileEdit("mobile")}>
+                    Add mobile
+                  </Lq>
+                )}
+              </dd>
+            </div>
             <div>
               <dt>Date of birth</dt>
               <dd className="num">{me.dob ? LLD.fmtDate(me.dob, { year: true }) + " · " + age : "—"}</dd>

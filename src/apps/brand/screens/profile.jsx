@@ -21,7 +21,9 @@ import {
   V,
   cityOther,
   fmtMobile,
+  fmtMobileInput,
   href,
+  mobileDigits,
   initial,
   todayISO,
 } from "./profile-kit";
@@ -119,6 +121,7 @@ function freshDraft() {
     industry: pre ? me.industry : "",
     name: pre ? me.name : "",
     role: pre ? me.role || "" : "",
+    mobile: me.mobile ? fmtMobileInput(me.mobile) : "",
     legal: pre ? b.legal || "" : "",
     gstin: pre ? b.gstin || "" : "",
     address: pre ? b.address || "" : "",
@@ -199,6 +202,7 @@ function Setup() {
           ["website", V.website(val("website"))],
           ["industry", V.industry(val("industry"))],
           ["name", V.person(val("name"))],
+          ["mobile", V.mobile(val("mobile"))],
         ]
       : [
           ["legal", V.legal(val("legal"))],
@@ -235,6 +239,7 @@ function Setup() {
           me.industry = D.industry;
           me.name = D.name.trim().replace(/\s+/g, " ");
           me.role = D.role.trim();
+          me.mobile = mobileDigits(D.mobile);
           me.logo = D.logo || null;
           me.billing = {
             legal: D.legal.trim(),
@@ -441,6 +446,36 @@ function Setup() {
                       value={val("role")}
                       placeholder="Brand manager"
                       onChange={e => put("role")(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="profile-two">
+                  <Field
+                    p="su"
+                    id="mobile"
+                    label="Mobile number"
+                    help="Our team uses it to reach you about payments and deals. Never shown to creators."
+                    err={errs.mobile}
+                  >
+                    <input
+                      className="input"
+                      id="su-mobile"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      maxLength={11}
+                      value={val("mobile")}
+                      placeholder="98765 43210"
+                      aria-invalid={inv("mobile")}
+                      onChange={e => put("mobile")(fmtMobileInput(e.target.value))}
+                    />
+                  </Field>
+                  <Field p="su" id="semail" label="Email" help="Your sign-in email." err={null}>
+                    <input
+                      className="input"
+                      id="su-semail"
+                      value={store.s.session.email || store.s.me.email || ""}
+                      readOnly
                     />
                   </Field>
                 </div>
@@ -747,6 +782,7 @@ function EditSheet({ toBilling, close, done }) {
     cityx: other0 ? me.city : "",
     name: me.name || "",
     role: me.role || "",
+    mobile: fmtMobileInput(me.mobile),
     legal: bl.legal || "",
     gstin: bl.gstin || "",
     address: bl.address || "",
@@ -782,6 +818,7 @@ function EditSheet({ toBilling, close, done }) {
       ["state", f.state ? "" : "Choose your state or union territory."],
       ["city", !f.state ? "" : f.city === "" ? "Choose your city." : V.city(cityVal())],
       ["name", V.person(f.name)],
+      ["mobile", V.mobile(f.mobile)],
       ["legal", V.legal(f.legal)],
       ["gstin", V.gstin(f.gstin)],
       ["address", V.address(f.address)],
@@ -810,6 +847,7 @@ function EditSheet({ toBilling, close, done }) {
       m.state = f.state;
       m.name = f.name.trim().replace(/\s+/g, " ");
       m.role = f.role.trim();
+      m.mobile = mobileDigits(f.mobile);
       m.logo = f.logo;
       m.billing = {
         legal: f.legal.trim(),
@@ -990,12 +1028,28 @@ function EditSheet({ toBilling, close, done }) {
             {text("role")}
           </Field>
         </div>
+        <div className="profile-two">
+          <Field
+            p="pe"
+            id="mobile"
+            label="Mobile number"
+            help="Our team uses it to reach you. Never shown to creators."
+            err={errs.mobile}
+          >
+            {text("mobile", {
+              type: "tel",
+              inputMode: "numeric",
+              autoComplete: "tel-national",
+              maxLength: 11,
+              placeholder: "98765 43210",
+              onChange: e => put("mobile")(fmtMobileInput(e.target.value)),
+            })}
+          </Field>
+        </div>
         <div className="profile-locked">
           <Icon n="lock" />
           <p>
-            <b>{me.email}</b> and <b className="num">{fmtMobile(me.mobile)}</b> are verified for sign-in. To
-            change them, write to support@linkloom.in so we can verify the new ones. One email and one mobile
-            per account.
+            <b>{me.email}</b> is your sign-in email. To change it, write to support@linkloom.in.
           </p>
         </div>
       </fieldset>
@@ -1250,7 +1304,13 @@ function Profile({ param, repaint }) {
           <p className="profile-meta">
             <span className="pill pill-ok">
               <Icon n="verified" />
-              {me.mobile ? "Email and mobile verified" : "Email verified"}
+              {L.live
+                ? me.mobile
+                  ? "Email and mobile on file"
+                  : "Email on file"
+                : me.mobile
+                  ? "Email and mobile verified"
+                  : "Email verified"}
             </span>
             {me.name ? (
               <span className="profile-langs">
@@ -1402,10 +1462,12 @@ function Profile({ param, repaint }) {
                   <dt>Mobile</dt>
                   <dd className="num">
                     {fmtMobile(me.mobile)}
-                    <span className="profile-ok">
-                      <Icon n="check" />
-                      Verified by OTP
-                    </span>
+                    {L.live ? null : (
+                      <span className="profile-ok">
+                        <Icon n="check" />
+                        Verified by OTP
+                      </span>
+                    )}
                   </dd>
                 </div>
               ) : null}

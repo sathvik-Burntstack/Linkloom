@@ -556,6 +556,11 @@ function serverPlatforms(c) {
 
 /** Profile fields brands see come from the server only (C6). Private details the backend has no field for yet
     (date of birth, gender) and portfolio links still come from the device until it does. */
+const tenDigits = v => {
+  const d = String(v || "").replace(/\D/g, "");
+  return (d.length === 12 && d.startsWith("91") ? d.slice(2) : d).slice(-10);
+};
+
 function mapMe(c, user, x, prev) {
   const [city, region] = splitLocation(c.location);
   const name = String(c.displayName || user?.fullName || prev.name || "Creator");
@@ -591,6 +596,8 @@ function mapMe(c, user, x, prev) {
     photo: c.avatarUrl || null,
     /* the UPI ID payouts go to: the server's when it stores one, else the copy kept on this device (see saveProfile) */
     upi: String(c.upiId || x.upiId || ""),
+    /* required mobile number: the account's, else the creator profile's, else the copy kept on this device */
+    mobile: tenDigits((user && user.phone) || c.phone || c.mobile || x.phone),
     platforms,
     portfolio,
   };
@@ -729,6 +736,7 @@ export async function loadCreator(st) {
     s.session.method = user.phone && !user.email ? "mobile" : "email";
     s.session.firstLogin = !!user.needsOnboarding;
     s.me = mapMe(cme, user, x, s.me);
+    if (s.me.mobile) s.session.mobile = maskPhone(s.me.mobile);
     s.me.startPrice = mapStartPrice(cme.packages, cme.startingPrice, cme.primaryPlatform);
     if (kyc) s.kyc = mapKyc(kyc, s.kyc);
     else if (user.kycStatus) s.kyc.status = KYC_STATUS[user.kycStatus] || "not_started";
@@ -1105,6 +1113,9 @@ export const creatorApi = {
     /* TODO(backend): store the creator's UPI ID (e.g. "upiId" on /v1/creators/me/, private to the creator and admins).
        Until GET /v1/creators/me/ returns that field it's kept on this device only, and the team can't see it. */
     if (p.upiId !== undefined) ex().set({ upiId: String(p.upiId || "").trim() });
+    /* TODO(backend): store the mobile number ("phone" on /v1/creators/me/ or the account). Kept on this device too. */
+    const phone = p.phone !== undefined ? tenDigits(p.phone) : undefined;
+    if (phone !== undefined) ex().set({ phone });
     if (!serverKeys.size) await refreshProfile().catch(() => undefined);
     const core = {};
     if (p.name !== undefined) core.displayName = p.name.trim();
@@ -1117,6 +1128,7 @@ export const creatorApi = {
     const wanted = {};
     if (p.languages !== undefined) wanted.languages = p.languages;
     if (p.upiId !== undefined) wanted.upiId = String(p.upiId || "").trim();
+    if (phone !== undefined) wanted.phone = phone ? "+91" + phone : "";
     if (p.platforms) {
       /* a blank or zero number is sent as null ("not shared"), never as 0 */
       const count = n => {
@@ -1171,6 +1183,7 @@ export const creatorApi = {
     await refreshProfile();
     const words = new Set();
     unsaved.delete("upiId"); // kept on this device until the backend stores it; brands never see it anyway
+    unsaved.delete("phone"); // same: private, kept on this device until the backend stores it
     unsaved.forEach(k =>
       words.add(
         k === "languages" ? "languages" : k === "followerCount" ? "follower numbers" : "platform handles",

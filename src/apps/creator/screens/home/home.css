@@ -907,3 +907,66 @@
     transform: none;
   }
 }
+
+/* "Usually approved within 20 minutes": a small clock face with the 20-minute slice filled */
+.home-way-eta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  background: var(--ll-info-bg, #e3ebff);
+  color: var(--ll-info-fg, #2457c5);
+  font-size: 13px;
+  align-self: flex-start;
+}
+.home-way-t .home-way-eta {
+  color: var(--ll-info-fg, #2457c5);
+}
+.home-way-t .home-way-eta-t {
+  color: inherit;
+  font-size: 13px;
+  line-height: 18px;
+}
+.home-way-t .home-way-eta b {
+  font-size: inherit;
+  font-weight: 700;
+  color: inherit;
+}
+.home-way-eta svg {
+  flex: none;
+  overflow: visible;
+}
+.home-way-eta-face {
+  fill: #fff;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.home-way-eta-slice {
+  fill: currentColor;
+  opacity: 0.5;
+  transform-origin: 10px 10px;
+  animation: homeWaySweep 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.home-way-eta-hands {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+@keyframes homeWaySweep {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-way-eta-slice {
+    animation: none;
+  }
+}

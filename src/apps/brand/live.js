@@ -553,7 +553,14 @@ const GST_STATE = {
   38: "Ladakh",
 };
 
-function mapMe(b, u) {
+const tenDigits = v => {
+  const d = String(v || "").replace(/\D/g, "");
+  return (d.length === 12 && d.startsWith("91") ? d.slice(2) : d).slice(-10);
+};
+/* the keys GET /v1/brands/me/ returns: a field is sent back only when the server has a place for it */
+let brandKeys = new Set();
+
+function mapMe(b, u, x = {}) {
   const prev = S().me;
   const [city, state] = splitLocation(b.location || b.city);
   return {
@@ -561,7 +568,8 @@ function mapMe(b, u) {
     brand: String(b.name || b.brandName || prev.brand || "Your brand"),
     name: String(u.fullName || prev.name || ""),
     email: String(u.email || prev.email || ""),
-    mobile: String(u.phone || "").replace(/^\+91/, ""),
+    /* required mobile number: the account's, else the brand profile's, else the copy kept on this device */
+    mobile: tenDigits(u.phone || b.phone || b.mobile || b.contactPhone || x.phone),
     logo: b.logoUrl || null,
     website: String(b.website || ""),
     industry: String(b.industry || ""),
@@ -703,6 +711,7 @@ export async function loadBrand() {
   if (user.role !== "brand") return user;
   const [bme, kyc, creators, camps, offers, orders, convs, notifs, lists, pitchRows] = await wave;
   brandId = String(bme.id || "");
+  brandKeys = new Set(Object.keys(bme || {}));
   /* only this brand's own briefs: the list endpoint may also return other brands' open briefs */
   const mine = camps.filter(c => !c.brand || !brandId || idOf(c.brand) === brandId);
   const [bidsBy, deliveriesBy, favList] = await Promise.all([
@@ -717,7 +726,7 @@ export async function loadBrand() {
     s.session.status = "verified";
     s.session.email = user.email || "";
     s.session.firstRun = !!user.needsOnboarding;
-    s.me = mapMe(bme, user);
+    s.me = mapMe(bme, user, x);
     s.kyc = kyc ? { ...kyc } : { status: user.kycStatus || "not_started", steps: {} };
     s.creators = [];
     addCreators(
@@ -1128,6 +1137,11 @@ export const brandApi = {
     };
     const sc = String(me.billing?.gstin || "").slice(0, 2);
     if (/^\d{2}$/.test(sc)) body.stateCode = sc;
+    /* TODO(backend): store the contact mobile ("phone" on /v1/brands/me/). Until GET returns it, kept on this device. */
+    const phone = tenDigits(me.mobile);
+    ex().set({ phone });
+    const key = ["phone", "mobile", "contactPhone"].find(k => brandKeys.has(k));
+    if (key && phone) body[key] = "+91" + phone;
     await api("/v1/brands/me/", { method: "PATCH", body });
   },
   async uploadLogo(file) {

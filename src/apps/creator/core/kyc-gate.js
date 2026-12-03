@@ -70,7 +70,7 @@ export function lockedText(k = store.s.kyc) {
       return "Your account isn't approved yet. Write to support@linkloom.in and our team will help.";
     if (profileGaps().length)
       return "Finish your profile first. Collabs open once our team approves your account.";
-    return "Our team is checking your profile. Collabs open as soon as your account is approved.";
+    return "Our team is checking your profile. Collabs open once it's approved, usually within 20 minutes.";
   }
   if (st === "under_review") return "We're checking your ID. Collabs open as soon as our team approves it.";
   if (st === "action_needed" || st === "rejected")

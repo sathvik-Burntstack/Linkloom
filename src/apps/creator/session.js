@@ -108,7 +108,7 @@ async function enterSignedIn() {
   try {
     const user = await loadCreator(store);
     if (user.role === "brand") {
-      location.replace("/brand#home");
+      location.replace("/brand" + (here() || "#home")); // the same screen on the brand side, if it has one
       return false;
     }
     document.documentElement.classList.remove("is-guest");
@@ -165,7 +165,7 @@ export function initSession() {
     },
     afterSignIn(user) {
       if (user.role === "brand") {
-        location.href = "/brand#home";
+        location.href = "/brand" + (here() || "#home");
         return;
       }
       loading(true);

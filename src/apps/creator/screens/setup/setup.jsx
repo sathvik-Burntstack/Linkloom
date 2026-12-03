@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ApiError, apiEnabled } from "@/shared/api/client";
 import { submitCreatorOnboarding } from "@/shared/api/onboarding";
-import { upiError } from "../../core/profile-gate";
+import { fmtMobileInput, mobileDigits, upiError } from "../../core/profile-gate";
 import { Icon, Lq } from "@/shared/react/view";
 import {
   BIO_MAX,
@@ -75,7 +75,7 @@ function fresh() {
     reached: 0,
     name: pre ? me.name : sess.method === "google" ? sess.googleName || "" : "",
     email: "",
-    mobile: "",
+    mobile: pre && me.mobile ? fmtMobileInput(me.mobile) : "",
     dob: pre ? me.dob : "",
     gender: pre ? me.gender || "" : "",
     ig: {
@@ -142,7 +142,8 @@ const checks = [
     const errs = [];
     const e1 = V.name(D.name);
     if (e1) errs.push(["name", e1]);
-    if (sess.method === "google") {
+    /* the mobile number is required for everyone (2026-12-03); old SMS-code accounts already have a verified one */
+    if (sess.method !== "mobile") {
       const e = V.mobile(D.mobile);
       if (e) errs.push(["mobile", e]);
     }
@@ -223,7 +224,7 @@ const Opt = ({ v, on, onChange }) => (
 function StepYou({ sess, E, redraw, signOut }) {
   const verified = [];
   if (sess.method === "google" && sess.email) verified.push(["Email", sess.email, "Verified by Google"]);
-  if (sess.method === "email" && sess.email) verified.push(["Email", sess.email, "Verified"]);
+  if (sess.method === "email" && sess.email) verified.push(["Email", sess.email, "Sign-in email"]);
   if (sess.method === "mobile" && sess.mobile) verified.push(["Mobile", sess.mobile, "Verified by OTP"]);
   const on = (id, k, fmt) => e => {
     const i = e.currentTarget;
@@ -261,12 +262,12 @@ function StepYou({ sess, E, redraw, signOut }) {
           </span>
         </div>
       ))}
-      {sess.method === "google" ? (
+      {sess.method !== "mobile" ? (
         <Field
           {...P}
           id="mobile"
           label="Mobile number"
-          help="Private. Used for payout alerts, never shown to brands."
+          help="Private. Our team uses it to reach you about deals and payouts. Never shown to brands."
           err={E.errs.mobile}
         >
           <div className="setup-tel">
@@ -754,7 +755,10 @@ function Setup() {
           deliveryDays: n(price.days),
         };
         if (D.email) st.session.email = D.email.trim();
-        if (D.mobile) st.session.mobile = maskPhone(D.mobile.replace(/\D/g, ""));
+        if (D.mobile) {
+          st.session.mobile = maskPhone(D.mobile.replace(/\D/g, ""));
+          st.me.mobile = mobileDigits(D.mobile);
+        }
         st.session.firstLogin = false;
         st.session.profileDone = true;
       }, "profile-saved");
@@ -766,6 +770,7 @@ function Setup() {
             languages: me.languages,
             platforms: me.platforms,
             upiId: me.upi,
+            ...(me.mobile ? { phone: me.mobile } : {}),
             extras: { dob: me.dob, gender: me.gender },
           })
           .catch(() => undefined)

@@ -22,10 +22,32 @@ export const upiError = v => {
 /** The UPI ID payouts go to: the profile's, else one saved on the ID check. */
 export const upiOf = (s = store.s) => String((s.me && s.me.upi) || (s.kyc && s.kyc.upi) || "").trim();
 
+/** A 10-digit Indian mobile number from what was typed or stored ("+91 98765 43210" → "9876543210"), or "". */
+export const mobileDigits = v => {
+  const d = String(v || "").replace(/\D/g, "");
+  return (d.length === 12 && d.startsWith("91") ? d.slice(2) : d).slice(-10);
+};
+/** Mobile numbers are required (2026-12-03): 10 digits starting 6 to 9. */
+export const mobileError = v => {
+  const d = String(v || "").replace(/\D/g, "");
+  if (!d) return "Enter your mobile number.";
+  const n = d.length === 12 && d.startsWith("91") ? d.slice(2) : d;
+  if (n.length !== 10) return "Enter all 10 digits.";
+  return /^[6-9]/.test(n) ? "" : "Indian mobile numbers start with 6, 7, 8 or 9.";
+};
+/** "98765 43210" while typing */
+export const fmtMobileInput = v => {
+  const d = String(v || "")
+    .replace(/\D/g, "")
+    .slice(0, 10);
+  return d.length > 5 ? d.slice(0, 5) + " " + d.slice(5) : d;
+};
+
 /** What's still missing from the basic profile, in the order Edit profile shows it. */
 export function profileGaps(s = store.s) {
   const gaps = [];
   if (!(s.me && s.me.photo)) gaps.push(["photo", "profile photo"]);
+  if (mobileError(s.me && s.me.mobile)) gaps.push(["mobile", "mobile number"]);
   if (!upiOf(s)) gaps.push(["upi", "UPI ID"]);
   return gaps;
 }

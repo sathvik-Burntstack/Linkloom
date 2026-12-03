@@ -18,7 +18,7 @@ import {
   V,
   useErrors,
 } from "../setup/setup-kit";
-import { upiError, upiOf } from "../../core/profile-gate";
+import { fmtMobileInput, mobileDigits, mobileError, upiError, upiOf } from "../../core/profile-gate";
 
 const LLD = window.LLD,
   { store } = LLD;
@@ -60,6 +60,7 @@ function EditSheet({ at, close, done }) {
       yt: { ...(me.platforms.youtube || {}) },
       portfolio: (me.portfolio || []).map(w => ({ ...w })),
       upi: upiOf(store.s),
+      mobile: fmtMobileInput(store.s.me.mobile),
       price: {
         format: (me.startPrice && me.startPrice.format) || "",
         price: me.startPrice ? String(Math.round(me.startPrice.price / 100)) : "",
@@ -88,16 +89,17 @@ function EditSheet({ at, close, done }) {
       } else if (at === "price" && q("[data-price]")) {
         q("[data-price]").scrollIntoView({ block: "start" });
         q("#pe-price-format").focus({ preventScroll: true });
-      } else if (at === "upi" || at === "photo") {
+      } else if (at === "upi" || at === "photo" || at === "mobile") {
         const fs = q(`[data-pf="${at}"]`);
         fs.scrollIntoView({ block: "start" });
-        const first = at === "upi" ? q("#pe-upi") : fs.querySelector("[data-pick]");
+        const first = at === "photo" ? fs.querySelector("[data-pick]") : q("#pe-" + at);
         first && first.focus({ preventScroll: true });
-        flushSync(() =>
-          E.show([
-            [at, at === "upi" ? "Add your UPI ID to bid and get paid." : "Add a profile photo to bid."],
-          ]),
-        );
+        const why = {
+          upi: "Add your UPI ID to bid and get paid.",
+          photo: "Add a profile photo to bid.",
+          mobile: "Add your mobile number so our team can reach you.",
+        };
+        flushSync(() => E.show([[at, why[at]]]));
       } else if (at === "langs") {
         const fs = q('[data-pf="langs"]');
         fs.scrollIntoView({ block: "start" });
@@ -172,6 +174,8 @@ function EditSheet({ at, close, done }) {
     if (pf) errs.push(["price-format", pf]);
     if (pa) errs.push(["price-amount", pa]);
     if (pd) errs.push(["price-days", pd]);
+    const me_ = mobileError(v("mobile"));
+    if (me_) errs.push(["mobile", me_]);
     const ue = upiError(v("upi"));
     if (ue) errs.push(["upi", ue]);
     if (errs.length) {
@@ -248,6 +252,7 @@ function EditSheet({ at, close, done }) {
       /* a photo from the server can't be re-exported (another site's image): keep it as it is */
       m.photo = ph || (photo.current && photo.current.has() ? before : null);
       m.upi = v("upi").trim();
+      m.mobile = mobileDigits(v("mobile"));
       m.startPrice = {
         id: (sp && sp.id) || "",
         format: price.format,
@@ -286,6 +291,7 @@ function EditSheet({ at, close, done }) {
             languages: m.languages,
             platforms: m.platforms,
             upiId: m.upi,
+            phone: m.mobile,
             extras: { gender: m.gender, portfolio: m.portfolio },
           }),
         )
@@ -492,6 +498,35 @@ function EditSheet({ at, close, done }) {
       {platRow("ig", "Instagram")}
       {platRow("yt", "YouTube")}
       <PriceFields attr="data-pf" pre="pe-" ids={false} d={D.price} E={E} />
+      <fieldset className="setup-fs" data-contact="">
+        <legend>How we reach you</legend>
+        <Fld
+          id="mobile"
+          label="Mobile number"
+          help="Our team uses it to reach you about deals and payouts. Never shown to brands."
+          E={E}
+        >
+          <input
+            className="input"
+            type="tel"
+            defaultValue={D.mobile}
+            inputMode="numeric"
+            autoComplete="tel-national"
+            maxLength={11}
+            placeholder="98765 43210"
+            {...inp("mobile", {
+              onInput: e => (
+                E.clear("mobile"),
+                (e.currentTarget.value = fmtMobileInput(e.currentTarget.value))
+              ),
+            })}
+          />
+        </Fld>
+        <p className="help">
+          Email: <b>{store.s.session.email || "your sign-in email"}</b>. That's your sign-in email; to change
+          it, write to support@linkloom.in.
+        </p>
+      </fieldset>
       <fieldset className="setup-fs" data-upi="">
         <legend>Where we pay you</legend>
         <Fld

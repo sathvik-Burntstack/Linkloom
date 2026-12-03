@@ -234,6 +234,24 @@ function KycBar({ k }) {
   );
 }
 
+/* "Usually approved within 20 minutes", drawn as a little clock face with the first 20 minutes filled in (a third of
+   the dial, from 12 to 4). The slice sweeps in once; it stays still with reduced motion. */
+const APPROVAL_MIN = 20;
+function Eta() {
+  return (
+    <span className="home-way-eta">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+        <circle cx="10" cy="10" r="8.25" className="home-way-eta-face" />
+        <path d="M10 10V1.75A8.25 8.25 0 0 1 17.14 14.13Z" className="home-way-eta-slice" />
+        <path d="M10 10V4.5M10 10l3 1.7" className="home-way-eta-hands" />
+      </svg>
+      <span className="home-way-eta-t">
+        Usually approved within <b>{APPROVAL_MIN} minutes</b>
+      </span>
+    </span>
+  );
+}
+
 /* ---------- before approval: the way in, step by step, where the collabs will be ----------
    A creator whose ID check a Super admin hasn't approved yet sees no collabs (session.js route guard). Home shows
    where they are on the way in instead: profile, ID check, approval, then collabs. */
@@ -301,6 +319,7 @@ function WayIn({ s }) {
               <span className="home-way-t">
                 <b>{t}</b>
                 <span>{d}</span>
+                {wait ? <Eta /> : null}
               </span>
               <span
                 className={`pill ${state === "done" ? "pill-ok" : state === "fix" ? "pill-warn" : state === "now" ? "pill-info" : "pill-paper"}`}
@@ -664,7 +683,7 @@ function HomeScreen() {
         ? "Your account isn't approved yet. Write to support@linkloom.in and our team will help."
         : profileGaps(s).length
           ? "Finish your profile. Collabs open once our team approves your account."
-          : "Our team is checking your profile. Collabs open as soon as your account is approved."
+          : "Our team is checking your profile. Most creators are approved within 20 minutes."
       : waitLede[s.kyc.status] ||
         (profileGaps(s).length
           ? "Finish your profile and verify your ID. Collabs open once our team approves it."
