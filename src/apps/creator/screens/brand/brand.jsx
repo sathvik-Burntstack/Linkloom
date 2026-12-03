@@ -4,6 +4,8 @@
    to pitch again after 15 days. React screen (see src/shared/react/view.jsx). */
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { isVerified, openKyc } from "../../core/kyc-gate";
+import { BID_BEFORE_KYC } from "../../flags";
 
 const L = window.LLD;
 const MAX_MSG = 1500,
@@ -501,6 +503,17 @@ function BrandScreen({ param: id }) {
         render: close => <SoonSheet p={p} close={close} />,
       });
     const editing = st.k === "edit";
+    /* pitching a brand is an action: it waits for a Super admin to approve the creator's ID check (flags.js) */
+    if (!editing && !isVerified() && !BID_BEFORE_KYC) {
+      L.toast(
+        L.store.s.kyc.status === "under_review"
+          ? "We're still checking your ID. You can pitch brands once it's approved."
+          : "Verify your ID to pitch brands. It takes about 4 minutes.",
+        "shield",
+      );
+      openKyc(location.hash);
+      return;
+    }
     openReactSheet({
       title: editing ? "Edit your pitch" : `Pitch ${p.name}`,
       render: close => (

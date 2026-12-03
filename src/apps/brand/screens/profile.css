@@ -21,14 +21,14 @@
   color: var(--ll-ink-text);
   box-shadow: var(--ll-shadow-pin);
 }
+/* a logo fills its rounded square edge to edge: no white mat or padding round it (the logo picker exports a square) */
 .profile-logo.has-img {
-  background: #fff;
+  background: transparent;
 }
 .profile-logo img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  padding: 16px;
+  object-fit: cover;
 }
 .profile-logo span {
   font: 400 96px/1 var(--ll-display);
@@ -511,13 +511,13 @@
     0 0 0 5.5px var(--ll-rule);
 }
 .profile-lg-frame.has-img {
-  background: #fff;
+  background: transparent;
+  box-shadow: none;
 }
 .profile-lg-frame img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  padding: 12px;
+  object-fit: cover;
 }
 .profile-lg-frame span {
   font: 400 60px/1 var(--ll-display);
