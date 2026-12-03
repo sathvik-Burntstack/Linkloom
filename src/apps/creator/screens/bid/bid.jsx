@@ -434,9 +434,11 @@ function BidForm({ j }) {
   }
 
   /* format money-like inputs as you type (Indian grouping), caret kept from the right */
-  function grouped(inp, maxDigits) {
+  /* `cap` (rupees): typing past it shows the cap instead, so a price above the budget can't be entered */
+  function grouped(inp, maxDigits, cap) {
     const fromRight = inp.value.length - (inp.selectionEnd ?? inp.value.length);
-    const dg = digits(inp.value).slice(0, maxDigits);
+    let dg = digits(inp.value).slice(0, maxDigits);
+    if (cap && +dg > cap) dg = String(cap);
     inp.value = group(dg);
     const pos = Math.max(0, inp.value.length - fromRight);
     try {
@@ -618,7 +620,7 @@ function BidForm({ j }) {
                   aria-invalid={inv(!!(e.price && tried))}
                   ref={priceIn}
                   onInput={ev => {
-                    grouped(ev.currentTarget, 8);
+                    grouped(ev.currentTarget, 8, Math.round(maxPaise / 100));
                     st.current.typed = true;
                     receipt();
                     save();
@@ -638,7 +640,9 @@ function BidForm({ j }) {
                     aria-label={lab}
                     onClick={ev => {
                       const cur = Number(digits(priceIn.current.value)) || j.budget / 100;
-                      priceIn.current.value = group(String(Math.max(0, cur + n)));
+                      priceIn.current.value = group(
+                        String(Math.min(Math.round(maxPaise / 100), Math.max(0, cur + n))),
+                      );
                       touched.add("price");
                       receipt();
                       save();

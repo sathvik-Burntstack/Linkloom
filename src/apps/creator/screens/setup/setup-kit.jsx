@@ -101,6 +101,9 @@ export const STATES = [
 ];
 /* what a starting price can be for: Instagram formats, then YouTube ones */
 export const PRICE_FORMATS = ["Reel", "Story", "Carousel", "Video", "Short"];
+/** A creator's starting price per post, Reel or video, in rupees. */
+export const PRICE_MIN = 1000,
+  PRICE_MAX = 100000;
 export const digits = v => String(v || "").replace(/[,\s]/g, "");
 
 /* ---------- validators shared with the profile edit sheet ---------- */
@@ -163,8 +166,9 @@ export const V = {
     if (!d) return "Add your starting price. Brands see it on your card.";
     if (!/^\d{1,7}$/.test(d)) return "Use whole rupees, like 5000.";
     const n = +d;
-    if (n < 100) return "The lowest starting price is ₹100.";
-    return n > 1000000 ? "Keep it at ₹10,00,000 or less." : "";
+    /* ₹1,000 (the lowest bid or budget on Linkloom) to ₹1,00,000 per post, Reel or video (2026-12-03) */
+    if (n < PRICE_MIN) return `The lowest starting price is ₹${PRICE_MIN.toLocaleString("en-IN")}.`;
+    return n > PRICE_MAX ? `Keep it at ₹${PRICE_MAX.toLocaleString("en-IN")} or less per post.` : "";
   },
   days: v => {
     const d = digits(v);
@@ -293,6 +297,7 @@ export function PriceFields({ attr, pre, d, E, onChange, ids }) {
         {F({
           id: "price-amount",
           label: "Price (₹)",
+          help: `₹${PRICE_MIN.toLocaleString("en-IN")} to ₹${PRICE_MAX.toLocaleString("en-IN")}`,
           children: (
             <input
               className="input num"
@@ -301,7 +306,13 @@ export function PriceFields({ attr, pre, d, E, onChange, ids }) {
               defaultValue={d.price || ""}
               placeholder="5000"
               aria-invalid={E.inv("price-amount")}
-              onInput={e => put("price", e.currentTarget.value, "price-amount")}
+              onInput={e => {
+                /* typing past the maximum shows the maximum */
+                const i = e.currentTarget,
+                  dg = digits(i.value);
+                if (+dg > PRICE_MAX) i.value = String(PRICE_MAX);
+                put("price", i.value, "price-amount");
+              }}
             />
           ),
         })}

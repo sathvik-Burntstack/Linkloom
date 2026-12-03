@@ -361,9 +361,12 @@ function PostForm({ id, j }) {
     i && i.focus();
   });
 
-  function grouped(inp, max) {
+  /* `cap` (rupees): typing past it shows the cap instead */
+  function grouped(inp, max, cap) {
     const fromRight = inp.value.length - (inp.selectionEnd ?? inp.value.length);
-    inp.value = group(digits(inp.value).slice(0, max));
+    let dg = digits(inp.value).slice(0, max);
+    if (cap && +dg > cap) dg = String(cap);
+    inp.value = group(dg);
     const pos = Math.max(0, inp.value.length - fromRight);
     try {
       inp.setSelectionRange(pos, pos);
@@ -755,7 +758,7 @@ function PostForm({ id, j }) {
                     aria-invalid={inv("budget")}
                     ref={budgetIn}
                     onInput={ev => {
-                      grouped(ev.currentTarget, 8);
+                      grouped(ev.currentTarget, 8, R.maxBudget / 100);
                       changed();
                     }}
                     onBlur={ev => {

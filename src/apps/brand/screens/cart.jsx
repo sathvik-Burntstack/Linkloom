@@ -33,7 +33,9 @@ const flip = (mutate, nodes) => {
 
 const MIN_DAYS = 3,
   MAX_DAYS = 180,
-  MIN_PRICE = 500,
+  /* the agreed price of a direct offer, in rupees: the same range as a collab budget */
+  MIN_PRICE = 1000,
+  MAX_PRICE = 1000000,
   MAX_ITEMS = 6;
 const first = n => String(n || "").split(/\s+/)[0];
 const iso = d => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -102,6 +104,8 @@ function validate(c, d) {
   const p = priceP(d);
   if (!p) e.price = "Enter the agreed price.";
   else if (p < MIN_PRICE * 100) e.price = `The agreed price must be at least ${L.inr(MIN_PRICE * 100)}.`;
+  else if (p > MAX_PRICE * 100)
+    e.price = `The agreed price can be up to ${L.inr(MAX_PRICE * 100)} per offer.`;
   return e;
 }
 const dueHelp = d => {
@@ -500,8 +504,11 @@ function CartRow({ c, onRemove, onSend, rowRef, onDirty }) {
             }
             aria-describedby={`${rid}-lr`}
             onChange={e => {
-              d.priceRaw = e.target.value;
-              d.price = digits(e.target.value).slice(0, 8);
+              /* typing past the maximum shows the maximum */
+              const raw = digits(e.target.value).slice(0, 8);
+              const capped = raw && +raw > MAX_PRICE ? String(MAX_PRICE) : raw;
+              d.priceRaw = capped === raw ? e.target.value : group(capped);
+              d.price = capped;
               d.touched = true;
               clear("price");
               up();
