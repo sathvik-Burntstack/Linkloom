@@ -1,5 +1,5 @@
 /* profile screens (Builder A). React screens (see src/shared/react/view.jsx).
-   #setup   first-run brand profile, two short steps: brand (logo, name, website, industry, contact) and billing (legal name, GSTIN, address, accounts email).
+   #setup   first-run brand profile, two short steps: brand (logo, name, website (optional), industry, contact) and billing (legal name, GSTIN, address, accounts email).
             Save lands on #home.
    #profile the brand's own profile, laid out like the creator profile: masthead, an ink band of counts, brand details,
             billing details, plan ("Brand plan · renews 1 Dec", never a price), sign-in and security (change password, sign out,
@@ -380,7 +380,16 @@ function Setup() {
                   />
                 </Field>
                 <div className="profile-two">
-                  <Field p="su" id="website" label="Website" err={errs.website}>
+                  <Field
+                    p="su"
+                    id="website"
+                    label={
+                      <>
+                        Website <Opt />
+                      </>
+                    }
+                    err={errs.website}
+                  >
                     <input
                       className="input"
                       id="su-website"
@@ -854,7 +863,16 @@ function EditSheet({ toBilling, close, done }) {
           {text("brand", { autoComplete: "organization" })}
         </Field>
         <div className="profile-two">
-          <Field p="pe" id="website" label="Website" err={errs.website}>
+          <Field
+            p="pe"
+            id="website"
+            label={
+              <>
+                Website <Opt />
+              </>
+            }
+            err={errs.website}
+          >
             {text("website", { inputMode: "url", spellCheck: "false", autoCapitalize: "off" })}
           </Field>
           <Field p="pe" id="industry" label="Industry" err={errs.industry}>

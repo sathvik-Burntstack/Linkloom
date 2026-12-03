@@ -81,9 +81,10 @@ export const V = {
     if (v.length < 2) return "Use at least 2 letters.";
     return /^[\p{L}][\p{L}\p{M} .'-]*$/u.test(v) ? "" : "Use letters, spaces, dots or hyphens only.";
   },
+  /* optional (2026-12-03): many brands, like a local clothing store, promote without a website */
   website: v => {
     v = v.trim();
-    if (!v) return "Add your website, like mirevo.in.";
+    if (!v) return "";
     try {
       const u = new URL(href(v));
       return /\.[a-z]{2,}$/i.test(u.hostname) ? "" : "That website looks incomplete, like mirevo.in.";
@@ -151,7 +152,6 @@ L.brandMissing = () => {
   const brand = String(me.brand || "").trim();
   return [
     (!brand || brand === "Your brand") && "brand name",
-    !String(me.website || "").trim() && "website",
     !String(me.industry || "").trim() && "industry",
     !String(b.legal || "").trim() && "legal name",
     !String(b.address || "").trim() && "billing address",
