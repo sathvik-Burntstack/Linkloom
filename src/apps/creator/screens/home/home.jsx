@@ -253,6 +253,7 @@ function WayIn({ s }) {
           ? "Our team is checking your profile by hand. We'll tell you the moment it's done."
           : "Our team checks every new creator's profile by hand.",
       fix ? "fix" : profileOk ? "now" : "next",
+      true, // the approval step: animated while our team is checking (home.css .is-wait)
     ],
     ["Collabs open", "Find collabs, bid, take offers from brands and get paid to your UPI ID.", "next"],
   ];
@@ -290,22 +291,36 @@ function WayIn({ s }) {
         </div>
       </div>
       <ol className="home-way">
-        {steps.map(([t, d, state], i) => (
-          <li key={t} className={`is-${state}`}>
-            <span className="home-way-n" aria-hidden="true">
-              {state === "done" ? <Icon n="check" /> : i + 1}
-            </span>
-            <span className="home-way-t">
-              <b>{t}</b>
-              <span>{d}</span>
-            </span>
-            <span
-              className={`pill ${state === "done" ? "pill-ok" : state === "fix" ? "pill-warn" : state === "now" ? "pill-info" : "pill-paper"}`}
-            >
-              {WORD[state]}
-            </span>
-          </li>
-        ))}
+        {steps.map(([t, d, state, approval], i) => {
+          const wait = approval && state === "now";
+          return (
+            <li key={t} className={`is-${state}${wait ? " is-wait" : ""}`}>
+              <span className="home-way-n" aria-hidden="true">
+                {state === "done" ? <Icon n="check" /> : wait ? <Icon n="clock" /> : i + 1}
+              </span>
+              <span className="home-way-t">
+                <b>{t}</b>
+                <span>{d}</span>
+              </span>
+              <span
+                className={`pill ${state === "done" ? "pill-ok" : state === "fix" ? "pill-warn" : state === "now" ? "pill-info" : "pill-paper"}`}
+              >
+                {wait ? (
+                  <>
+                    Checking
+                    <span className="home-way-dots" aria-hidden="true">
+                      <i></i>
+                      <i></i>
+                      <i></i>
+                    </span>
+                  </>
+                ) : (
+                  WORD[state]
+                )}
+              </span>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );
