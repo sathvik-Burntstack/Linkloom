@@ -1,12 +1,11 @@
 /* Creator dashboard switches.
 
-   The ID check (KYC: PAN, identity proof, bank) is OPTIONAL since 2026-12-02 (product decision: everything runs by
-   hand while the flow is tried out). Creators bid, accept offers and start deals without it; what they must have is
-   the basic profile with a photo and a UPI ID (core/profile-gate.js). The old trial switch VITE_TRIAL_BID_BEFORE_KYC
-   is gone: bidding before the ID check is simply how it works now.
-   TODO(backend): accept bids and offer acceptances from unverified creators. Until then the server may answer
-   KYC_REQUIRED and the bid form falls back to asking for the ID check. */
-export const BID_BEFORE_KYC = true;
+   The ID check (KYC: PAN, identity proof, bank) is REQUIRED again since 2026-12-03 (product decision): a creator is
+   onboarded only once a Linkloom Super admin approves the check on the verification desk. Until kyc.status is
+   "verified", Bid and Accept offer send the creator to #kyc (core/kyc-gate.js). The basic profile with a photo and a
+   UPI ID (core/profile-gate.js) is still needed as well.
+   From 2026-12-02 to 2026-12-03 the ID check was optional (this was true); set it back to true to allow that again. */
+export const BID_BEFORE_KYC = false;
 
 /** Kept for the screens that still import it; nothing asks for the ID check after an acceptance any more. */
 export const KYC_AFTER_ACCEPT = "";

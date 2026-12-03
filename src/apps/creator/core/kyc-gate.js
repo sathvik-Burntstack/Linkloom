@@ -1,8 +1,7 @@
-/* Bid gate. The ID check is optional since 2026-12-02 (see core/profile-gate.js): Bid opens the form once the basic
-   profile is complete (photo and UPI ID included), whatever the ID check's state. #kyc stays reachable from the profile
-   for creators who want to verify anyway.
-   The server may still answer KYC_REQUIRED until the backend drops that rule; the bid form then falls back to #kyc. */
-import { KYC_AFTER_ACCEPT, kycOwedFor } from "../flags";
+/* Bid gate. A creator bids only once the basic profile is complete (photo and UPI ID: core/profile-gate.js) AND a
+   Linkloom Super admin has approved the ID check (kyc.status "verified"; see flags.js). Otherwise Bid opens #kyc and
+   comes back to the bid form once verified. The server may also answer KYC_REQUIRED; the bid form then opens #kyc. */
+import { BID_BEFORE_KYC, KYC_AFTER_ACCEPT, kycOwedFor } from "../flags";
 
 import { today } from "./clock";
 import { needProfile } from "./profile-gate";
@@ -19,9 +18,16 @@ export const openKyc = (returnTo = null) => {
 
 export const kycGate = jobId => {
   if (needProfile("#bid-" + jobId, "bid")) return false;
+  if (!isVerified() && !BID_BEFORE_KYC) {
+    openKyc("#bid-" + jobId);
+    return false;
+  }
   go("#bid-" + jobId);
   return true;
 };
+
+/** True once a Linkloom Super admin has approved the creator's ID check. */
+export const isVerified = (k = store.s.kyc) => !!k && k.status === "verified";
 
 /** True when the trial lets an unverified creator bid, so the ID check is still owed before a deal can start. */
 export const kycOwed = (k = store.s.kyc) => kycOwedFor(k);

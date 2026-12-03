@@ -183,7 +183,8 @@ function JobScreen({ param: id }) {
   const fac = K.factors(j);
   const pay = L.payout(j.budget);
   const gaps = profileGaps(s),
-    ready = !gaps.length;
+    verified = s.kyc.status === "verified",
+    ready = !gaps.length && verified;
   const reported = s.reports.some(r => r.job === j.id);
   const saved = K.isSaved(j.id);
   const act = bid && bid.status === "accepted" ? s.active.find(a => a.job === j.id) : null;
@@ -424,10 +425,14 @@ function JobScreen({ param: id }) {
                   Bid on this collab
                 </Lq>
                 <p className="job-kyc help">
-                  <Icon n={ready ? "check" : "user"} />
+                  <Icon n={ready ? "check" : gaps.length ? "user" : "shield"} />
                   {ready
-                    ? "Your profile is complete. You can send bids."
-                    : `Add ${gapWords(gaps)} to your profile to bid. It takes a minute.`}
+                    ? "ID verified and profile complete. You can send bids."
+                    : gaps.length
+                      ? `Add ${gapWords(gaps)} to your profile to bid. It takes a minute.`
+                      : s.kyc.status === "under_review"
+                        ? "We're checking your ID. You can bid once it's approved."
+                        : "Verify your ID once to bid. Our team approves it; brands never see it."}
                 </p>
               </>
             )}

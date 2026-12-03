@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { LLD, store } from "@/apps/creator/core";
 import { ApiError } from "@/shared/api/client";
 import { needProfile } from "@/apps/creator/core/profile-gate";
+import { BID_BEFORE_KYC } from "@/apps/creator/flags";
 import { creatorApi, refreshSoft } from "./creator";
 import { amount, day, nameOf } from "../../../shared/live";
 import { Icon, Lq, Photo } from "@/shared/react/view";
@@ -26,8 +27,19 @@ function OfferCard({ o, onGone }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const answer = async accept => {
-    /* the ID check is optional; the basic profile (photo, UPI ID) is not */
+    /* accepting needs the basic profile (photo, UPI ID) and an ID check approved by a Linkloom Super admin */
     if (accept && needProfile("#bids", "accept offers")) return;
+    if (accept && store.s.kyc.status !== "verified" && !BID_BEFORE_KYC) {
+      store.set(s => (s.kyc.returnTo = "#bids"), "kyc-return");
+      LLD.toast(
+        store.s.kyc.status === "under_review"
+          ? "Your ID check is still being reviewed. You can accept offers once it's approved."
+          : "Verify your ID to accept offers. It takes about 4 minutes.",
+        "shield",
+      );
+      LLD.go("#kyc");
+      return;
+    }
     setBusy(true);
     setErr("");
     try {

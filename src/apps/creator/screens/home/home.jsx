@@ -209,7 +209,7 @@ function KycBar({ k }) {
       rest = "send it for review";
     } else {
       const mins = Math.max(1, Math.round((4 * left) / KYC_TOTAL));
-      main = `${left} ${left === 1 ? "step" : "steps"} to your first payout`;
+      main = `${left} ${left === 1 ? "step" : "steps"} to start bidding`;
       rest = `about ${mins} ${mins === 1 ? "minute" : "minutes"}`;
     }
   }
@@ -565,7 +565,7 @@ function HomeScreen() {
       ? "Good news since your last visit."
       : working.length
         ? `${working.length === 1 ? "Your deal is" : `${working.length} deals are`} in progress. Find the next collab while you work.`
-        : !profileGaps(s).length
+        : !profileGaps(s).length && s.kyc.status === "verified"
           ? "Nothing needs you right now. A good day to find a new collab."
           : myBids.length
             ? "Here are the collabs that fit you best."
@@ -663,10 +663,11 @@ function HomeScreen() {
           </button>
         </section>
       ) : null}
-      {cheer && cheer.kyc ? null : s.kyc.status === "under_review" ? (
-        <KycBar k={s.kyc} />
-      ) : (
+      {/* the missing photo or UPI ID first, then the ID check until a Super admin approves it (KycBar hides once verified) */}
+      {cheer && cheer.kyc ? null : s.kyc.status !== "under_review" && profileGaps(s).length ? (
         <ProfileBar s={s} />
+      ) : (
+        <KycBar k={s.kyc} />
       )}
 
       <div className="ll-stack home-stack">
