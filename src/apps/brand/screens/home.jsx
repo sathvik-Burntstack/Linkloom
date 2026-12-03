@@ -824,7 +824,8 @@ function HomeScreen() {
       "Fix it",
     ],
   };
-  const kc = KYC_CARD[kst];
+  /* the business check is optional for now (kyc.jsx BRAND_KYC_REQUIRED): no card asking for it on Home */
+  const kc = L.brandKycRequired === false ? null : KYC_CARD[kst];
   const kycCard = kc ? (
     <section key="kyc" className={`ll-panel home-sec home-kyc is-${kst}`} aria-labelledby="homeKycH">
       <span className="home-kyc-ic" aria-hidden="true">

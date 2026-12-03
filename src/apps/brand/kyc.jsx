@@ -12,6 +12,12 @@ const ID_TYPES = [
   ["voter_id", "Voter ID"],
   ["driving_licence", "Driving licence"],
 ];
+/** The business check is OPTIONAL for now (product decision, 2026-12-03, while everything runs by hand): brands post
+    collabs, send offers and ask to pay without it. Set this back to true to require it again.
+    TODO(backend): accept campaigns, offers and checkouts from unverified brands; until then a KYC_REQUIRED answer from
+    the server still sends the brand here. */
+export const BRAND_KYC_REQUIRED = false;
+
 /** How long the manual review takes, said the same way everywhere on the brand side. */
 export const REVIEW_TIME = "Usually 1 to 2 hours. It can take up to 24 hours, as our team checks it by hand.";
 
@@ -263,14 +269,18 @@ function KycScreen() {
                 ? "Your business is verified"
                 : st === "pending"
                   ? "We're checking your details"
-                  : "Verify your business"}
+                  : BRAND_KYC_REQUIRED
+                    ? "Verify your business"
+                    : "Verify your business (optional)"}
             </h1>
             <p className="muted">
               {st === "verified"
                 ? "You can post collabs, send offers and hire with escrow."
                 : st === "pending"
                   ? `${REVIEW_TIME} You'll get a notification when it's done.`
-                  : "Posting a collab, sending an offer and checking out need a verified account. Numbers are encrypted and never shown to creators."}
+                  : BRAND_KYC_REQUIRED
+                    ? "Posting a collab, sending an offer and checking out need a verified account. Numbers are encrypted and never shown to creators."
+                    : "Not needed to post collabs, send offers or pay for now. Numbers are encrypted and never shown to creators."}
             </p>
             {st === "rejected" && k.rejectionReason ? (
               <div className="profile-formerr" role="alert">
@@ -517,6 +527,7 @@ export function brandKycGate(returnTo = location.hash) {
 
 /** True (and off to #kyc) when the brand isn't verified yet. Call it before posting, offering or hiring. */
 export function needKyc(returnTo = location.hash) {
+  if (!BRAND_KYC_REQUIRED) return false;
   if (String(w.LLD_DATA.kyc?.status || "") === "verified") return false;
   brandKycGate(returnTo);
   return true;
@@ -527,4 +538,5 @@ export function registerBrandKyc() {
   w.LLD.kycReviewTime = REVIEW_TIME;
   w.LLD.kycGate = brandKycGate;
   w.LLD.needKyc = needKyc;
+  w.LLD.brandKycRequired = BRAND_KYC_REQUIRED;
 }

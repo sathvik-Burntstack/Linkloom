@@ -591,6 +591,15 @@ function bizCheck(k) {
       sub: k.rejectionReason || "One of the details needs changing before we can verify it.",
       todo: "Fix it",
     };
+  if (L.brandKycRequired === false)
+    return {
+      tone: "todo",
+      pill: "pill-paper",
+      state: n ? `${n} of 3 done` : "Optional",
+      icon: "shield",
+      sub: "Optional for now. You can post collabs, send offers and hire without it.",
+      todo: n ? "Continue" : "Start",
+    };
   return {
     tone: "todo",
     pill: "pill-paper",
