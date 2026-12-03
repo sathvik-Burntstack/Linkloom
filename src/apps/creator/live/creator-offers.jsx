@@ -30,6 +30,13 @@ function OfferCard({ o, onGone }) {
   const answer = async accept => {
     /* accepting needs the basic profile (photo, UPI ID) and an ID check approved by a Linkloom Super admin */
     if (accept && needProfile("#bids", "accept offers")) return;
+    if (accept && store.s.kyc.status !== "verified" && !BID_BEFORE_KYC && !CREATOR_KYC) {
+      LLD.toast(
+        "Our team is checking your profile. You can accept offers once your account is approved.",
+        "shield",
+      );
+      return;
+    }
     if (accept && store.s.kyc.status !== "verified" && !BID_BEFORE_KYC) {
       store.set(s => (s.kyc.returnTo = "#bids"), "kyc-return");
       LLD.toast(

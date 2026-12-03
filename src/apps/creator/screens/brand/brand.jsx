@@ -5,7 +5,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { isVerified, openKyc } from "../../core/kyc-gate";
-import { BID_BEFORE_KYC } from "../../flags";
+import { BID_BEFORE_KYC, CREATOR_KYC } from "../../flags";
 import { here } from "@/shared/addr";
 
 const L = window.LLD;
@@ -330,7 +330,9 @@ function PitchSheet({ p, editing, close, onDone, onOff, onStale }) {
               {b.title}
             </option>
           ))}
-          {earlier ? <option value={mp.campaignId}>{mp.campaignTitle || "Your earlier collab"}</option> : null}
+          {earlier ? (
+            <option value={mp.campaignId}>{mp.campaignTitle || "Your earlier collab"}</option>
+          ) : null}
         </select>
       </div>
       <div className="field">
@@ -505,6 +507,10 @@ function BrandScreen({ param: id }) {
       });
     const editing = st.k === "edit";
     /* pitching a brand is an action: it waits for a Super admin to approve the creator's ID check (flags.js) */
+    if (!editing && !isVerified() && !BID_BEFORE_KYC && !CREATOR_KYC) {
+      openKyc(here()); // no document step: explains the approval and shows the way in on Home
+      return;
+    }
     if (!editing && !isVerified() && !BID_BEFORE_KYC) {
       L.toast(
         L.store.s.kyc.status === "under_review"

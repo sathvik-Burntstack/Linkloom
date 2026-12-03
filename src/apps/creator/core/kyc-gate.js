@@ -4,18 +4,23 @@
 import { BID_BEFORE_KYC, CREATOR_KYC, KYC_AFTER_ACCEPT, kycOwedFor } from "../flags";
 
 import { today } from "./clock";
-import { needProfile } from "./profile-gate";
+import { needProfile, profileGaps } from "./profile-gate";
 import { go } from "./router";
 import { store } from "./store";
 
 /** Opens the ID check and remembers where to send the creator once verified. */
 export const openKyc = (returnTo = null) => {
   if (!CREATOR_KYC) {
-    /* the step is hidden (flags.js): only the server can still ask for it, so say who can sort it out */
-    window.LLD.toast(
-      "We couldn't do that yet. Write to support@linkloom.in and our team will sort it out.",
-      "alert",
-    );
+    /* no document step (flags.js): waiting for approval → say so and show the way in on Home; approved but the
+       server still asks for KYC → say who can sort it out */
+    if (!approved()) {
+      window.LLD.toast(lockedText(), "shield");
+      go("#home");
+    } else
+      window.LLD.toast(
+        "We couldn't do that yet. Write to support@linkloom.in and our team will sort it out.",
+        "alert",
+      );
     return;
   }
   store.set(s => {
@@ -59,6 +64,14 @@ export const LOCKED_UNTIL_APPROVED = new Set([
 /** What a creator waiting for approval is told when they try a locked screen. */
 export function lockedText(k = store.s.kyc) {
   const st = (k && k.status) || "not_started";
+  if (!CREATOR_KYC) {
+    /* approval of the account, no documents */
+    if (st === "action_needed" || st === "rejected")
+      return "Your account isn't approved yet. Write to support@linkloom.in and our team will help.";
+    if (profileGaps().length)
+      return "Finish your profile first. Collabs open once our team approves your account.";
+    return "Our team is checking your profile. Collabs open as soon as your account is approved.";
+  }
   if (st === "under_review") return "We're checking your ID. Collabs open as soon as our team approves it.";
   if (st === "action_needed" || st === "rejected")
     return "Your ID check needs a fix. Collabs open once our team approves it.";

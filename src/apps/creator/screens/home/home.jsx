@@ -242,24 +242,40 @@ function WayIn({ s }) {
   const profileOk = !profileGaps(s).length;
   const sent = ["under_review", "verified"].includes(st);
   const fix = st === "action_needed" || st === "rejected";
-  const steps = [
+  /* no documents (flags.js CREATOR_KYC): the profile, then a Super admin approves the account */
+  const noDocs = [
     ["Complete your profile", "Photo, UPI ID and the basics brands see.", profileOk ? "done" : "now"],
     [
-      "Verify your ID",
+      "Linkloom approves your account",
       fix
-        ? "One detail needs fixing. Fix it and send it again."
-        : "PAN, an ID document and your bank. About 4 minutes.",
-      sent ? "done" : !profileOk ? "next" : fix ? "fix" : "now",
+        ? "It isn't approved yet. Write to support@linkloom.in and our team will help."
+        : profileOk
+          ? "Our team is checking your profile by hand. We'll tell you the moment it's done."
+          : "Our team checks every new creator's profile by hand.",
+      fix ? "fix" : profileOk ? "now" : "next",
     ],
-    [
-      "Linkloom approves it",
-      st === "under_review"
-        ? `Our team is checking it, ${kycWaitText(s.kyc)}.`
-        : "Our team checks it by hand.",
-      st === "under_review" ? "now" : "next",
-    ],
-    ["Collabs open", "Find collabs, bid, take offers from brands and get paid.", "next"],
+    ["Collabs open", "Find collabs, bid, take offers from brands and get paid to your UPI ID.", "next"],
   ];
+  const steps = !CREATOR_KYC
+    ? noDocs
+    : [
+        ["Complete your profile", "Photo, UPI ID and the basics brands see.", profileOk ? "done" : "now"],
+        [
+          "Verify your ID",
+          fix
+            ? "One detail needs fixing. Fix it and send it again."
+            : "PAN, an ID document and your bank. About 4 minutes.",
+          sent ? "done" : !profileOk ? "next" : fix ? "fix" : "now",
+        ],
+        [
+          "Linkloom approves it",
+          st === "under_review"
+            ? `Our team is checking it, ${kycWaitText(s.kyc)}.`
+            : "Our team checks it by hand.",
+          st === "under_review" ? "now" : "next",
+        ],
+        ["Collabs open", "Find collabs, bid, take offers from brands and get paid.", "next"],
+      ];
   const WORD = { done: "Done", now: "Now", next: "Next", fix: "Needs a fix" };
   return (
     <section className="ll-panel home-panel home-wayin" aria-labelledby="homeWayH">
@@ -269,7 +285,7 @@ function WayIn({ s }) {
             Collabs open after approval
           </h2>
           <p className="ll-panel-sub">
-            Every creator on Linkloom is checked by our team before they can bid.
+            Every creator on Linkloom is approved by our team before they can bid.
           </p>
         </div>
       </div>
@@ -628,10 +644,16 @@ function HomeScreen() {
     rejected: "Your ID check needs a fix before collabs open.",
   };
   const lede = !ok
-    ? waitLede[s.kyc.status] ||
-      (profileGaps(s).length
-        ? "Finish your profile and verify your ID. Collabs open once our team approves it."
-        : "Verify your ID. Collabs open once our team approves it.")
+    ? !CREATOR_KYC
+      ? s.kyc.status === "rejected" || s.kyc.status === "action_needed"
+        ? "Your account isn't approved yet. Write to support@linkloom.in and our team will help."
+        : profileGaps(s).length
+          ? "Finish your profile. Collabs open once our team approves your account."
+          : "Our team is checking your profile. Collabs open as soon as your account is approved."
+      : waitLede[s.kyc.status] ||
+        (profileGaps(s).length
+          ? "Finish your profile and verify your ID. Collabs open once our team approves it."
+          : "Verify your ID. Collabs open once our team approves it.")
     : objs.length
       ? `${WORDS[Math.min(objs.length, 5)]} ${objs.length === 1 ? "needs" : "need"} you today.`
       : cheer

@@ -1,14 +1,14 @@
-/* Creator dashboard switches.
+/* Creator dashboard switches (product decision, 2026-12-03, early stage, payments by hand).
 
-   The ID check (KYC: PAN, identity proof, bank) is OFF for now (product decision, 2026-12-03, early stage, payments
-   by hand): creators never see it. What they need is the basic profile with a photo and a UPI ID
-   (core/profile-gate.js); Linkloom pays them to that UPI ID by hand. The code stays for later:
-   - CREATOR_KYC = true brings the step back (the #kyc screen, the Home bar, the profile row, KYC notifications);
-   - BID_BEFORE_KYC = false then also makes bidding, offers, pitches and collabs wait for a Super admin to approve it.
-   TODO(backend): accept bids, offers and pitches from creators without KYC; until then a KYC_REQUIRED answer shows a
-   "write to support" message instead of the verify screen. */
+   - No documents: creators never see the ID check (PAN, ID document, bank). They give the basic profile with a photo
+     and a UPI ID (core/profile-gate.js); Linkloom pays them to that UPI ID by hand. CREATOR_KYC = true brings the
+     document step back (the #kyc screen, the Home bar, the profile row, its notifications).
+   - Approval: a Linkloom Super admin approves each creator's account before they see collabs, bid, take offers or
+     pitch brands. The console does it without documents ("Approve account": POST /v1/admin/users/{id}/kyc/approve/),
+     which marks the creator's KYC "verified"; that is what the app waits for (core/kyc-gate.js approved()).
+     BID_BEFORE_KYC = true lets every creator in without approval. */
 export const CREATOR_KYC = false;
-export const BID_BEFORE_KYC = true;
+export const BID_BEFORE_KYC = false;
 
 /** Kept for the screens that still import it; nothing asks for the ID check after an acceptance any more. */
 export const KYC_AFTER_ACCEPT = "";

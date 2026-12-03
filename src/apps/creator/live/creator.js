@@ -434,8 +434,9 @@ function bidContext(d) {
   };
 }
 
-/* while the ID check is off (flags.js CREATOR_KYC) its notifications are hidden too */
-const kycShown = n => CREATOR_KYC || !String((n && n.type) || "").startsWith("kyc");
+/* with no document step (flags.js CREATOR_KYC) a reminder to verify documents is hidden; approved / not approved
+   still come through (they are about the account) */
+const kycShown = n => CREATOR_KYC || String((n && n.type) || "") !== "kyc_reminder";
 
 export function mapNotification(n) {
   const data = n.data || {};
@@ -444,6 +445,13 @@ export function mapNotification(n) {
     NOTIF_GO[type]?.(data) ||
     (data.orderId ? "#work-" + data.orderId : data.campaignId ? "#job-" + data.campaignId : "#home");
   let text = String(n.title || n.text || n.body || "Update");
+  if (!CREATOR_KYC && type === "kyc_verified") {
+    text = "You're approved. Collabs are open now.";
+    go = "#jobs";
+  } else if (!CREATOR_KYC && type === "kyc_rejected") {
+    text = "Your account isn't approved yet. Write to support@linkloom.in and our team will help.";
+    go = "#home";
+  }
   const reply = BID_REPLY[type];
   if (reply) {
     const { brand, title } = bidContext(data);
