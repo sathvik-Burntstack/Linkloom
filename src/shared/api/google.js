@@ -5,7 +5,7 @@
    ("loading", "ready", "failed") and shows it on the button; after a failure a click on the button tries again. */
 const CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-  "591280470035-mamos86blk66gpr7bufpv48ln9dntsef.apps.googleusercontent.com";
+  "294352840322-vkb46ta3fhu2i3atlvjb06htm6ured2p.apps.googleusercontent.com";
 const SRC = "https://accounts.google.com/gsi/client";
 const LOAD_MS = 15000; // a hung request (no load, no error) counts as failed after this
 const BUTTON_MS = 10000; // Google's script loaded but drew no button
