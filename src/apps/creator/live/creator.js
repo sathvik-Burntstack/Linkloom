@@ -389,6 +389,7 @@ function mapThread(c, active) {
 const NOTIF_GO = {
   kyc_verified: () => "#kyc",
   kyc_rejected: () => "#kyc",
+  kyc_reminder: () => "#kyc", // an admin asked the creator to verify (Super Admin, Accounts)
   new_message: d => (d.conversationId ? "#chat-" + d.conversationId : "#messages"),
   bid_selected: () => "#bids",
   bid_rejected: () => "#bids",
