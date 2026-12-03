@@ -1,0 +1,10 @@
+/* see protect-images.js: no dragging an image out, no iOS long-press "Save image" sheet, no selecting it */
+img,
+picture,
+svg image {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

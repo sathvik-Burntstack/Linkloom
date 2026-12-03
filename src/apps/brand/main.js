@@ -1,5 +1,6 @@
 /* Brand dashboard entry. Import order is the prototype's order. Mechanical port: still uses window.LLD like the original. */
 import "../../shared/addr-brand"; // first: clean addresses like /home, /post (shared/addr.js)
+import "../../shared/protect-images"; // photos and logos can't be saved or opened in a new tab the usual ways
 import "../../shared/analytics";
 import "./core.css";
 import "../../shared/layout.css"; // F1 tokens and the shared .ll-* pieces, after core.css on purpose
