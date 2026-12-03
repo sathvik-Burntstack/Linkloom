@@ -199,7 +199,8 @@
   const bubBid = $("#sdBubBid"),
     bubEsc = $("#sdBubEsc"),
     nextEl = $("#sdNext");
-  const MAX = 9999999,
+  /* bids can't go above the brand's budget (2026-12-03): the sample collab's budget is ₹18,000 */
+  const MAX = 18000,
     digits = v => String(v).replace(/\D/g, "").slice(0, 7),
     num = () => +digits(bid.value) || 0;
   const shown = { net: 18000, fee: 0 };
@@ -257,7 +258,7 @@
   bid.addEventListener("input", () => {
     const pos = bid.selectionStart ?? bid.value.length,
       before = bid.value.slice(0, pos).replace(/\D/g, "").length;
-    const n = num(),
+    const n = Math.min(MAX, num()),
       s = n ? n.toLocaleString("en-IN") : "";
     bid.value = s;
     let i = 0,

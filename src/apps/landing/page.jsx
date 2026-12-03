@@ -161,7 +161,8 @@ function How() {
                   <span>Bid in a minute</span>
                 </h3>{" "}
                 <p className="st-tx">
-                  Creators send a price, a post date and past work. ID is checked once, at the first bid.
+                  Creators send a price within the brand's budget, a post date and past work. Every creator is
+                  approved by our team first.
                 </p>{" "}
               </li>{" "}
               <li className="st-card" tabIndex="0" aria-labelledby="st-t3">
@@ -589,7 +590,8 @@ function Sides() {
                           <span className="sd-ex">(the agreed price, no platform fee)</span>
                         </p>{" "}
                         <p className="sd-fine" id="sdFine">
-                          No platform fee<span id="sdFeeV" hidden></span>. Tax as per confirmed rules.
+                          Up to the brand's budget. No platform fee<span id="sdFeeV" hidden></span>. Tax as per
+                          confirmed rules.
                         </p>{" "}
                       </div>{" "}
                       <div className="sd-act">
@@ -696,7 +698,7 @@ function Sides() {
                             </span>
                           </button>{" "}
                         </li>{" "}
-                        <li className="sd-row" data-price="24000" data-eng="4.1" data-fol="240000">
+                        <li className="sd-row" data-price="17000" data-eng="4.1" data-fol="240000">
                           {" "}
                           <span className="sd-av sd-av-y" aria-hidden="true">
                             MP
@@ -705,7 +707,7 @@ function Sides() {
                             <b>Meera Pillai</b>
                             <span>@meeraglows · Kochi</span>
                           </div>{" "}
-                          <b className="sd-price">₹24,000</b>{" "}
+                          <b className="sd-price">₹17,000</b>{" "}
                           <div className="sd-stats">
                             <span>
                               <b>240K</b> Instagram
@@ -719,7 +721,7 @@ function Sides() {
                             type="button"
                             aria-pressed="false"
                             data-name="Meera Pillai"
-                            data-price="24000"
+                            data-price="17000"
                           >
                             <i className="sd-lock" aria-hidden="true"></i>
                             <span className="sd-acc-t">
