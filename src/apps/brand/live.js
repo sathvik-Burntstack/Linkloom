@@ -482,6 +482,9 @@ const NOTIF_KIND = {
   kyc_rejected: "declined",
 };
 
+/* while the business check is off (kyc.jsx BRAND_KYC_REQUIRED) its notifications are hidden too */
+const kycShown = n => window.LLD.brandKycRequired !== false || !String((n && n.type) || "").startsWith("kyc");
+
 function mapNotification(n) {
   const d = n.data || {};
   const type = String(n.type || "");
@@ -756,7 +759,7 @@ export async function loadBrand() {
         return mapPitch(p);
       });
     s.payments = payments(s.campaigns);
-    s.notifications = notifs.map(mapNotification);
+    s.notifications = notifs.filter(kycShown).map(mapNotification);
     s.favorites = favList.ids;
     s.cart = (x.cart || []).filter(id => s.creators.some(c => c.id === id));
     if (x.budget) s.budget = x.budget;
@@ -865,7 +868,7 @@ function wireLive() {
       }, "chat-live");
       return;
     }
-    if (e.event === "notification") {
+    if (e.event === "notification" && kycShown(e.notification)) {
       const n = mapNotification(e.notification);
       set(s => {
         if (!s.notifications.some(x => x.id === n.id)) s.notifications.unshift(n);
@@ -923,7 +926,10 @@ const FIELD_LABEL = {
 
 export function errorText(e) {
   if (e instanceof ApiError) {
-    if (e.code === "KYC_REQUIRED") return "Verify your business first. It takes a few minutes.";
+    if (e.code === "KYC_REQUIRED")
+      return window.LLD.brandKycRequired === false
+        ? "We couldn't do that yet. Write to support@linkloom.in and our team will sort it out."
+        : "Verify your business first. It takes a few minutes.";
     /* name the field the server refused instead of a bare "Invalid input." */
     const d = e.details;
     if (d && typeof d === "object" && !Array.isArray(d)) {

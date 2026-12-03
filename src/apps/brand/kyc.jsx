@@ -12,10 +12,12 @@ const ID_TYPES = [
   ["voter_id", "Voter ID"],
   ["driving_licence", "Driving licence"],
 ];
-/** The business check is OPTIONAL for now (product decision, 2026-12-03, while everything runs by hand): brands post
-    collabs, send offers and ask to pay without it. Set this back to true to require it again.
-    TODO(backend): accept campaigns, offers and checkouts from unverified brands; until then a KYC_REQUIRED answer from
-    the server still sends the brand here. */
+/** The business check is OFF for now (product decision, 2026-12-03, while everything runs by hand): brands never see
+    it. No #kyc screen (the route goes to Home), no Home card, no Business check panel on the profile, no KYC
+    notifications, and nothing asks for it before posting, offering, hiring or paying. The code stays; set this back to
+    true to bring the whole step back.
+    TODO(backend): accept campaigns, offers and checkouts from unverified brands; until then a KYC_REQUIRED answer is
+    shown as a plain message asking the brand to contact support. */
 export const BRAND_KYC_REQUIRED = false;
 
 /** How long the manual review takes, said the same way everywhere on the brand side. */
@@ -514,8 +516,24 @@ function KycScreen() {
   );
 }
 
+/** #kyc while the step is off: an old link or bookmark lands on Home instead. */
+function KycOff() {
+  useEffect(() => {
+    location.replace("#home");
+  }, []);
+  return null;
+}
+
 /** Sends the brand to #kyc and remembers where to come back to. */
 export function brandKycGate(returnTo = location.hash) {
+  if (!BRAND_KYC_REQUIRED) {
+    /* the step is hidden: the server still refused, so say who can sort it out instead of opening #kyc */
+    w.LLD.toast(
+      "We couldn't do that yet. Write to support@linkloom.in and our team will sort it out.",
+      "alert",
+    );
+    return;
+  }
   try {
     sessionStorage.setItem("ll-brand-kyc-return", returnTo);
   } catch {
@@ -534,7 +552,12 @@ export function needKyc(returnTo = location.hash) {
 }
 
 export function registerBrandKyc() {
-  w.LLD.register("kyc", { title: "Verify your business", shell: "focus", Component: KycScreen });
+  w.LLD.register(
+    "kyc",
+    BRAND_KYC_REQUIRED
+      ? { title: "Verify your business", shell: "focus", Component: KycScreen }
+      : { title: "Home", shell: "focus", Component: KycOff },
+  );
   w.LLD.kycReviewTime = REVIEW_TIME;
   w.LLD.kycGate = brandKycGate;
   w.LLD.needKyc = needKyc;

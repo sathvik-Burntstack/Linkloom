@@ -1179,7 +1179,8 @@ function Profile({ param, repaint }) {
     used = budgetUsed(s);
   const hiredNames = st.hiredIds.map(id => (L.creator(id) || {}).name).filter(Boolean);
   const where = [me.city, me.state].filter(Boolean).join(", ");
-  const check = bizCheck(s.kyc);
+  /* the business check is hidden while it's off (kyc.jsx BRAND_KYC_REQUIRED) */
+  const check = L.brandKycRequired === false ? null : bizCheck(s.kyc);
   const asked = deletionAsked();
   useLayoutEffect(() => {
     root.current.querySelectorAll(".profile-nums [data-n]").forEach(d => {
