@@ -125,7 +125,7 @@ function ActiveList() {
           </div>
         </header>
         <div className="empty active-empty">
-          <img src="assets/trust-lock-coin.svg" width="200" height="140" alt="" />
+          <img src="/assets/trust-lock-coin.svg" width="200" height="140" alt="" />
           <p className="t-h2">No active work yet</p>
           <p className="muted">
             When a brand accepts your bid and pays into escrow, the deal lands here with its instructions, dates and
@@ -1214,7 +1214,7 @@ function WorkScreen({ param: id }) {
     return (
       <div className="view-in">
         <div className="empty">
-          <img src="assets/step-05-stamp.svg" width="200" height="146" alt="" />
+          <img src="/assets/step-05-stamp.svg" width="200" height="146" alt="" />
           <p className="t-h2">This deal is not in your active work</p>
           <p className="muted">It may have been closed or the link is old.</p>
           <Lq as="a" className="lq-p" href="#active">

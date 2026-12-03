@@ -1792,7 +1792,7 @@ function KycScreen() {
     <div className="focus kyc">
       <section className="focus-art dark kyc-art" aria-label="Verification progress">
         <p className="kyc-brand">
-          <img src="assets/logo-mark.svg" width="28" height="28" alt="" />
+          <img src="/assets/logo-mark.svg" width="28" height="28" alt="" />
           <span>linkloom</span>
         </p>
         <p className="kyc-art-k">Your ID check</p>
@@ -1844,7 +1844,7 @@ function KycScreen() {
         <img
           className="kyc-ill"
           data-ill=""
-          src={`assets/${ill}.svg`}
+          src={`/assets/${ill}.svg`}
           width={big ? 300 : 260}
           height={big ? 220 : 180}
           alt=""

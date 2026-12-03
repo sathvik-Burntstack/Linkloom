@@ -81,7 +81,7 @@ function How() {
                       <div className="art m-envelope">
                         <img
                           className="full"
-                          src="assets/step-01-envelope.svg"
+                          src="/assets/step-01-envelope.svg"
                           width="300"
                           height="220"
                           alt=""
@@ -125,15 +125,15 @@ function How() {
                       <div className="art">
                         {" "}
                         <div className="p-trail m-trail">
-                          <img src="assets/step-02-trail.svg" width="163" height="101" alt="" />
+                          <img src="/assets/step-02-trail.svg" width="163" height="101" alt="" />
                         </div>{" "}
                         <div className="p-plane m-plane">
-                          <img src="assets/step-02-plane.svg" width="72" height="72" alt="" />
+                          <img src="/assets/step-02-plane.svg" width="72" height="72" alt="" />
                         </div>{" "}
                         <div className="p-chip m-chip">
-                          <img className="bg" src="assets/step-02-chip.svg" width="112" height="36" alt="" />
+                          <img className="bg" src="/assets/step-02-chip.svg" width="112" height="36" alt="" />
                           <div className="rupee">
-                            <img src="assets/step-02-chip-rupee.svg" width="14" height="18" alt="" />
+                            <img src="/assets/step-02-chip-rupee.svg" width="14" height="18" alt="" />
                           </div>
                           <span className="amt">18,000</span>
                         </div>{" "}
@@ -171,7 +171,7 @@ function How() {
                   <div className="st-art" aria-hidden="true">
                     <div className="st-fit">
                       <div className="art m-lock">
-                        <img className="full" src="assets/step-03-lock.svg" width="300" height="220" alt="" />
+                        <img className="full" src="/assets/step-03-lock.svg" width="300" height="220" alt="" />
                       </div>
                     </div>
                   </div>{" "}
@@ -200,7 +200,7 @@ function How() {
                       <div className="art m-orbit">
                         <img
                           className="full"
-                          src="assets/step-04-orbit.svg"
+                          src="/assets/step-04-orbit.svg"
                           width="300"
                           height="220"
                           alt=""
@@ -236,7 +236,7 @@ function How() {
                       <div className="art m-stamp">
                         <img
                           className="full"
-                          src="assets/step-05-stamp.svg"
+                          src="/assets/step-05-stamp.svg"
                           width="300"
                           height="220"
                           alt=""
@@ -270,7 +270,7 @@ function How() {
                       <div className="art m-coins">
                         <img
                           className="full"
-                          src="assets/step-06-coins.svg"
+                          src="/assets/step-06-coins.svg"
                           width="300"
                           height="220"
                           alt=""
@@ -337,8 +337,8 @@ function Sides() {
                   <span className="sd-l">
                     One deal.{" "}
                     <span className="sd-ip" aria-hidden="true">
-                      <img className="sd-ipc" src="assets/dot-creator.svg" width="10" height="10" alt="" />
-                      <img className="sd-ipb" src="assets/dot-brand.svg" width="10" height="10" alt="" />
+                      <img className="sd-ipc" src="/assets/dot-creator.svg" width="10" height="10" alt="" />
+                      <img className="sd-ipb" src="/assets/dot-brand.svg" width="10" height="10" alt="" />
                     </span>
                   </span>{" "}
                   <span className="sd-l">Two sides.</span>
@@ -355,8 +355,8 @@ function Sides() {
                   <span className="sd-l">
                     One deal.{" "}
                     <span className="sd-ip">
-                      <img className="sd-ipc" src="assets/dot-creator.svg" width="10" height="10" alt="" />
-                      <img className="sd-ipb" src="assets/dot-brand.svg" width="10" height="10" alt="" />
+                      <img className="sd-ipc" src="/assets/dot-creator.svg" width="10" height="10" alt="" />
+                      <img className="sd-ipb" src="/assets/dot-brand.svg" width="10" height="10" alt="" />
                     </span>
                   </span>{" "}
                   <span className="sd-l">Two sides.</span>
@@ -371,7 +371,7 @@ function Sides() {
               <div className="sd-fl-top">
                 <p className="sd-fl-eb">Creator side</p>
                 <span className="sd-fl-ic">
-                  <img src="assets/icon-instagram.svg" width="22" height="22" alt="" />
+                  <img src="/assets/icon-instagram.svg" width="22" height="22" alt="" />
                 </span>
               </div>{" "}
               <div>
@@ -450,25 +450,25 @@ function Sides() {
                     {" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-creator.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-creator.svg" width="10" height="10" alt="" />
                       </span>
                       Collabs matched to your niche, city and language
                     </li>{" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-creator.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-creator.svg" width="10" height="10" alt="" />
                       </span>
                       ID checked once, never shown to brands
                     </li>{" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-creator.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-creator.svg" width="10" height="10" alt="" />
                       </span>
                       Every deal stage and chat in one place
                     </li>{" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-creator.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-creator.svg" width="10" height="10" alt="" />
                       </span>
                       Withdraw to UPI or bank, the full agreed price
                     </li>{" "}
@@ -485,25 +485,25 @@ function Sides() {
                     {" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-brand.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-brand.svg" width="10" height="10" alt="" />
                       </span>
                       Filter by niche, city, language, followers and price
                     </li>{" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-brand.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-brand.svg" width="10" height="10" alt="" />
                       </span>
                       Hire directly, or post a collab and compare bids
                     </li>{" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-brand.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-brand.svg" width="10" height="10" alt="" />
                       </span>
                       Pay into escrow. Release only on approval
                     </li>{" "}
                     <li>
                       <span className="sd-dot">
-                        <img src="assets/dot-brand.svg" width="10" height="10" alt="" />
+                        <img src="/assets/dot-brand.svg" width="10" height="10" alt="" />
                       </span>
                       Reports on spend, views and every creator
                     </li>{" "}
@@ -525,7 +525,7 @@ function Sides() {
                       <div className="sd-fh">
                         {" "}
                         <span className="sd-src">
-                          <img src="assets/icon-instagram.svg" width="20" height="20" alt="" />
+                          <img src="/assets/icon-instagram.svg" width="20" height="20" alt="" />
                           Mirevo Skincare · Instagram
                         </span>{" "}
                         <span className="sample">Sample</span>{" "}
@@ -535,15 +535,15 @@ function Sides() {
                       <ul className="sd-tags" aria-label="Collab matches your profile">
                         {" "}
                         <li>
-                          <img src="assets/dot-creator.svg" width="10" height="10" alt="" />
+                          <img src="/assets/dot-creator.svg" width="10" height="10" alt="" />
                           Skincare
                         </li>{" "}
                         <li>
-                          <img src="assets/dot-creator.svg" width="10" height="10" alt="" />
+                          <img src="/assets/dot-creator.svg" width="10" height="10" alt="" />
                           Mumbai
                         </li>{" "}
                         <li>
-                          <img src="assets/dot-creator.svg" width="10" height="10" alt="" />
+                          <img src="/assets/dot-creator.svg" width="10" height="10" alt="" />
                           Hindi or English
                         </li>{" "}
                       </ul>{" "}
@@ -1032,7 +1032,7 @@ function Platforms() {
                   <span
                     className="pf-track"
                     data-run="Reels|Posts|Stories"
-                    data-ico="assets/icon-instagram.svg"
+                    data-ico="/assets/icon-instagram.svg"
                   ></span>
                 </span>{" "}
                 <span className="pf-box">
@@ -1040,7 +1040,7 @@ function Platforms() {
                   <span className="pf-roll">
                     {" "}
                     <span className="pf-lab">
-                      <img className="pf-ico" src="assets/icon-instagram.svg" width="32" height="32" alt="" />
+                      <img className="pf-ico" src="/assets/icon-instagram.svg" width="32" height="32" alt="" />
                       <span className="pf-name">Instagram</span>
                     </span>{" "}
                     <span className="pf-fl">Reels · Posts · Stories</span>{" "}
@@ -1305,7 +1305,7 @@ function Platforms() {
                   <span
                     className="pf-track"
                     data-run="Videos|Shorts"
-                    data-ico="assets/icon-youtube.svg"
+                    data-ico="/assets/icon-youtube.svg"
                   ></span>
                 </span>{" "}
                 <span className="pf-box">
@@ -1313,7 +1313,7 @@ function Platforms() {
                   <span className="pf-roll">
                     {" "}
                     <span className="pf-lab">
-                      <img className="pf-ico" src="assets/icon-youtube.svg" width="32" height="32" alt="" />
+                      <img className="pf-ico" src="/assets/icon-youtube.svg" width="32" height="32" alt="" />
                       <span className="pf-name">YouTube</span>
                     </span>{" "}
                     <span className="pf-fl">Videos · Shorts</span>{" "}
@@ -1593,7 +1593,7 @@ export function Page() {
       <header className="hdr" id="hdr">
         {" "}
         <a className="hbox hlogo" href="#top" aria-label="Linkloom home">
-          <img src="assets/logo-mark.svg" width="32" height="32" alt="" />
+          <img src="/assets/logo-mark.svg" width="32" height="32" alt="" />
           <span>linkloom</span>
         </a>{" "}
         <nav className="hbox hnav" aria-label="Main">
@@ -1664,7 +1664,7 @@ export function Page() {
             <div className="contact">
               {" "}
               <div className="box email">
-                <img src="assets/footer-rings.svg" width="26" height="18" alt="" />
+                <img src="/assets/footer-rings.svg" width="26" height="18" alt="" />
                 <span>hello@linkloom.in</span>
               </div>{" "}
               <div className="box android">
@@ -1699,7 +1699,7 @@ export function Page() {
                     autoComplete="email"
                   />{" "}
                   <button className="sub" type="submit" aria-label="Subscribe">
-                    <img src="assets/arrow.svg" width="18" height="18" alt="" />
+                    <img src="/assets/arrow.svg" width="18" height="18" alt="" />
                   </button>{" "}
                 </form>{" "}
                 <p className="fmsg" id="fmsg" aria-live="polite"></p>{" "}
@@ -1707,15 +1707,15 @@ export function Page() {
                   {" "}
                   <a href="#start">
                     Privacy policy
-                    <img src="assets/chevron.svg" width="8" height="14" alt="" />
+                    <img src="/assets/chevron.svg" width="8" height="14" alt="" />
                   </a>{" "}
                   <a href="#start">
                     Terms of use
-                    <img src="assets/chevron.svg" width="8" height="14" alt="" />
+                    <img src="/assets/chevron.svg" width="8" height="14" alt="" />
                   </a>{" "}
                   <a href="#trust">
                     Refunds & escrow
-                    <img src="assets/chevron.svg" width="8" height="14" alt="" />
+                    <img src="/assets/chevron.svg" width="8" height="14" alt="" />
                   </a>{" "}
                 </div>{" "}
               </div>{" "}
@@ -1727,15 +1727,15 @@ export function Page() {
                 <div className="social">
                   <a href="#start">
                     Instagram
-                    <img src="assets/out.svg" width="12" height="12" alt="" />
+                    <img src="/assets/out.svg" width="12" height="12" alt="" />
                   </a>
                   <a href="#start">
                     YouTube
-                    <img src="assets/out.svg" width="12" height="12" alt="" />
+                    <img src="/assets/out.svg" width="12" height="12" alt="" />
                   </a>
                   <a href="#start">
                     LinkedIn
-                    <img src="assets/out.svg" width="12" height="12" alt="" />
+                    <img src="/assets/out.svg" width="12" height="12" alt="" />
                   </a>
                 </div>{" "}
               </div>{" "}

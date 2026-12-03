@@ -361,7 +361,7 @@ function JobsScreen() {
             {cardEls}
           </div>
           <div className="empty jobs-empty" hidden={ids.length > 0}>
-            <img src="assets/step-01-envelope.svg" width="160" height="117" alt="" />
+            <img src="/assets/step-01-envelope.svg" width="160" height="117" alt="" />
             <p className="t-h2">No collabs match that.</p>
             <p className="muted">Try a lower minimum budget or another city.</p>
             <Lq className="lq-p" data-clear="" onClick={clear}>

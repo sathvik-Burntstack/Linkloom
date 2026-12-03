@@ -1,4 +1,4 @@
-/* Side effect: start showing only the site address in the bar (addr.js). Imported first by every page entry. */
-import { startMask } from "./addr";
+/* Side effect: clean addresses on the landing page and sign-in (addr.js). Imported first by their entries. */
+import { startAddr } from "./addr";
 
-startMask();
+startAddr();

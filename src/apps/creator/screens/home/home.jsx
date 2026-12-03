@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { BEST_FIT_MIN, BriefCard, StatusPill } from "../../ui/brief-card";
-import { KYC_AFTER_ACCEPT, kycOwed, kycWaitText, openKyc } from "../../core/kyc-gate";
+import { KYC_AFTER_ACCEPT, approved, kycOwed, kycWaitText, openKyc } from "../../core/kyc-gate";
 import { gapWords, needProfile, profileGaps } from "../../core/profile-gate";
 import { storedUser } from "@/shared/api/client";
 import { firstTime } from "@/shared/ux";
@@ -92,7 +92,7 @@ function Notifications({ close }) {
         </>
       ) : (
         <div className="empty home-nt-empty">
-          <img src="assets/step-01-envelope.svg" width="140" height="103" alt="" />
+          <img src="/assets/step-01-envelope.svg" width="140" height="103" alt="" />
           <p className="t-h2">You are all caught up.</p>
           <p className="muted">Bid updates, revision requests and payouts land here.</p>
         </div>
@@ -163,11 +163,11 @@ function KycBar({ k }) {
             We're checking your ID · {reviewLeft(k)}
           </p>
           <p className="t-small muted">
-            Meanwhile, keep browsing collabs. We'll tell you the moment it's done.
+            Collabs open as soon as our team approves it. We'll tell you the moment it's done.
           </p>
         </div>
-        <Lq as="a" className="lq-s lq-sm" href="#jobs">
-          Browse collabs
+        <Lq as="a" className="lq-s lq-sm" href="#kyc">
+          See status
         </Lq>
       </section>
     );
@@ -209,7 +209,7 @@ function KycBar({ k }) {
       rest = "send it for review";
     } else {
       const mins = Math.max(1, Math.round((4 * left) / KYC_TOTAL));
-      main = `${left} ${left === 1 ? "step" : "steps"} to start bidding`;
+      main = `${left} ${left === 1 ? "step" : "steps"} to verify your ID`;
       rest = `about ${mins} ${mins === 1 ? "minute" : "minutes"}`;
     }
   }
@@ -229,6 +229,67 @@ function KycBar({ k }) {
         {cta}
         <Icon n="arrow" className="ic" />
       </Lq>
+    </section>
+  );
+}
+
+/* ---------- before approval: the way in, step by step, where the collabs will be ----------
+   A creator whose ID check a Super admin hasn't approved yet sees no collabs (session.js route guard). Home shows
+   where they are on the way in instead: profile, ID check, approval, then collabs. */
+function WayIn({ s }) {
+  const st = s.kyc.status || "not_started";
+  const profileOk = !profileGaps(s).length;
+  const sent = ["under_review", "verified"].includes(st);
+  const fix = st === "action_needed" || st === "rejected";
+  const steps = [
+    ["Complete your profile", "Photo, UPI ID and the basics brands see.", profileOk ? "done" : "now"],
+    [
+      "Verify your ID",
+      fix
+        ? "One detail needs fixing. Fix it and send it again."
+        : "PAN, an ID document and your bank. About 4 minutes.",
+      sent ? "done" : !profileOk ? "next" : fix ? "fix" : "now",
+    ],
+    [
+      "Linkloom approves it",
+      st === "under_review"
+        ? `Our team is checking it, ${kycWaitText(s.kyc)}.`
+        : "Our team checks it by hand.",
+      st === "under_review" ? "now" : "next",
+    ],
+    ["Collabs open", "Find collabs, bid, take offers from brands and get paid.", "next"],
+  ];
+  const WORD = { done: "Done", now: "Now", next: "Next", fix: "Needs a fix" };
+  return (
+    <section className="ll-panel home-panel home-wayin" aria-labelledby="homeWayH">
+      <div className="ll-panel-head">
+        <div>
+          <h2 className="ll-panel-h" id="homeWayH">
+            Collabs open after approval
+          </h2>
+          <p className="ll-panel-sub">
+            Every creator on Linkloom is checked by our team before they can bid.
+          </p>
+        </div>
+      </div>
+      <ol className="home-way">
+        {steps.map(([t, d, state], i) => (
+          <li key={t} className={`is-${state}`}>
+            <span className="home-way-n" aria-hidden="true">
+              {state === "done" ? <Icon n="check" /> : i + 1}
+            </span>
+            <span className="home-way-t">
+              <b>{t}</b>
+              <span>{d}</span>
+            </span>
+            <span
+              className={`pill ${state === "done" ? "pill-ok" : state === "fix" ? "pill-warn" : state === "now" ? "pill-info" : "pill-paper"}`}
+            >
+              {WORD[state]}
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -349,7 +410,7 @@ function BriefGrid({ lead }) {
     if (!feat && !rest.length)
       return (
         <div className="empty home-empty" key={paintN}>
-          <img src="assets/step-04-orbit.svg" width="160" height="117" alt="" />
+          <img src="/assets/step-04-orbit.svg" width="160" height="117" alt="" />
           <p className="t-h2">No new matches right now.</p>
           <p className="muted">
             {anyOpen
@@ -559,17 +620,28 @@ function HomeScreen() {
   const myBids = [...s.bids].sort((a, b) => L.D(b.sent) - L.D(a.sent));
   /* deals still being made (not approved, not cancelled): "nothing needs you" would not be true then (C1) */
   const working = s.active.filter(a => a.stage !== "approved" && a.pay !== "released");
-  const lede = objs.length
-    ? `${WORDS[Math.min(objs.length, 5)]} ${objs.length === 1 ? "needs" : "need"} you today.`
-    : cheer
-      ? "Good news since your last visit."
-      : working.length
-        ? `${working.length === 1 ? "Your deal is" : `${working.length} deals are`} in progress. Find the next collab while you work.`
-        : !profileGaps(s).length && s.kyc.status === "verified"
-          ? "Nothing needs you right now. A good day to find a new collab."
-          : myBids.length
-            ? "Here are the collabs that fit you best."
-            : "Find a collab that fits you and send your first bid.";
+  const ok = approved();
+  const waitLede = {
+    under_review: "Your ID is with our team. Collabs open as soon as it's approved.",
+    action_needed: "Your ID check needs a fix before collabs open.",
+    rejected: "Your ID check needs a fix before collabs open.",
+  };
+  const lede = !ok
+    ? waitLede[s.kyc.status] ||
+      (profileGaps(s).length
+        ? "Finish your profile and verify your ID. Collabs open once our team approves it."
+        : "Verify your ID. Collabs open once our team approves it.")
+    : objs.length
+      ? `${WORDS[Math.min(objs.length, 5)]} ${objs.length === 1 ? "needs" : "need"} you today.`
+      : cheer
+        ? "Good news since your last visit."
+        : working.length
+          ? `${working.length === 1 ? "Your deal is" : `${working.length} deals are`} in progress. Find the next collab while you work.`
+          : !profileGaps(s).length && s.kyc.status === "verified"
+            ? "Nothing needs you right now. A good day to find a new collab."
+            : myBids.length
+              ? "Here are the collabs that fit you best."
+              : "Find a collab that fits you and send your first bid.";
   const lead = !primaryUsed; // nothing above needs you, so the top brief's Bid is the one primary button
 
   /* Your bids: the latest three that are still in play */
@@ -680,46 +752,53 @@ function HomeScreen() {
           </section>
         ) : null}
 
-        <section className="ll-panel home-panel home-match" aria-labelledby="homeMatchH">
-          <div className="ll-panel-head">
-            <div>
-              <h2 className="ll-panel-h" id="homeMatchH">
-                Collabs for you
-              </h2>
-              <p className="ll-panel-sub">Ranked on platform, niche, language, city, budget and deadline.</p>
-            </div>
-            <a className="ll-panel-more" href="#jobs" aria-label="See all collabs">
-              See all →
-            </a>
-          </div>
-          <p className="home-hint help">
-            <Icon n="info" />
-            Swipe a collab right to save it, left to hide it. The buttons do the same.
-          </p>
-          <BriefGrid lead={lead} />
-        </section>
-
-        <section className="ll-panel home-panel home-bids" aria-labelledby="homeBidsH">
-          <div className="ll-panel-head">
-            <h2 className="ll-panel-h" id="homeBidsH">
-              Your bids
-            </h2>
-            {myBids.length ? (
-              <a className="ll-panel-more" href="#bids" aria-label="See all your bids">
+        {ok ? null : <WayIn s={s} />}
+        {!ok ? null : (
+          <section className="ll-panel home-panel home-match" aria-labelledby="homeMatchH">
+            <div className="ll-panel-head">
+              <div>
+                <h2 className="ll-panel-h" id="homeMatchH">
+                  Collabs for you
+                </h2>
+                <p className="ll-panel-sub">
+                  Ranked on platform, niche, language, city, budget and deadline.
+                </p>
+              </div>
+              <a className="ll-panel-more" href="#jobs" aria-label="See all collabs">
                 See all →
               </a>
-            ) : null}
-          </div>
-          {shownBids.length ? (
-            <ul className="home-bids-list">{shownBids.map(bidRow)}</ul>
-          ) : (
-            <p className="home-bids-none">
-              {myBids.length
-                ? "No bids in play right now. Your earlier bids are in My bids."
-                : "No bids yet. Pick a collab above and send your first bid. It takes about a minute."}
+            </div>
+            <p className="home-hint help">
+              <Icon n="info" />
+              Swipe a collab right to save it, left to hide it. The buttons do the same.
             </p>
-          )}
-        </section>
+            <BriefGrid lead={lead} />
+          </section>
+        )}
+
+        {!ok ? null : (
+          <section className="ll-panel home-panel home-bids" aria-labelledby="homeBidsH">
+            <div className="ll-panel-head">
+              <h2 className="ll-panel-h" id="homeBidsH">
+                Your bids
+              </h2>
+              {myBids.length ? (
+                <a className="ll-panel-more" href="#bids" aria-label="See all your bids">
+                  See all →
+                </a>
+              ) : null}
+            </div>
+            {shownBids.length ? (
+              <ul className="home-bids-list">{shownBids.map(bidRow)}</ul>
+            ) : (
+              <p className="home-bids-none">
+                {myBids.length
+                  ? "No bids in play right now. Your earlier bids are in My bids."
+                  : "No bids yet. Pick a collab above and send your first bid. It takes about a minute."}
+              </p>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

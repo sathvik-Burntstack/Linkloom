@@ -29,6 +29,34 @@ export const kycGate = jobId => {
 /** True once a Linkloom Super admin has approved the creator's ID check. */
 export const isVerified = (k = store.s.kyc) => !!k && k.status === "verified";
 
+/** The creator may use the marketplace: their ID check is approved (or the ID check is switched off in flags.js). */
+export const approved = () => BID_BEFORE_KYC || isVerified();
+
+/* Until a Super admin approves the ID check (product decision, 2026-12-03), a signed-in creator sees only Home (with
+   the steps to approval), their profile, setup, the ID check and Help. These screens open after approval; the route
+   guard in session.js sends them to Home. */
+export const LOCKED_UNTIL_APPROVED = new Set([
+  "jobs",
+  "job",
+  "bid",
+  "bids",
+  "brand",
+  "active",
+  "work",
+  "earnings",
+  "messages",
+  "chat",
+]);
+
+/** What a creator waiting for approval is told when they try a locked screen. */
+export function lockedText(k = store.s.kyc) {
+  const st = (k && k.status) || "not_started";
+  if (st === "under_review") return "We're checking your ID. Collabs open as soon as our team approves it.";
+  if (st === "action_needed" || st === "rejected")
+    return "Your ID check needs a fix. Collabs open once our team approves it.";
+  return "Verify your ID first. Collabs open once our team approves it.";
+}
+
 /** True when the trial lets an unverified creator bid, so the ID check is still owed before a deal can start. */
 export const kycOwed = (k = store.s.kyc) => kycOwedFor(k);
 

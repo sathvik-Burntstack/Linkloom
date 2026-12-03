@@ -553,7 +553,7 @@ function BidForm({ j }) {
       </header>
       {verified ? null : (
         <div className="bid-kyc" role="status">
-          <img src="assets/trust-id-card.svg" width="72" height="56" alt="" />
+          <img src="/assets/trust-id-card.svg" width="72" height="56" alt="" />
           <div className="bid-kyc-t">
             <span className={`pill ${kb[0]}`}>
               {kb[0] === "pill-err" ? <Icon n="alert" /> : null}
@@ -964,7 +964,7 @@ function BidScreen({ param: id }) {
     return (
       <div className="view-in">
         <div className="empty">
-          <img src="assets/step-01-envelope.svg" width="160" height="117" alt="" />
+          <img src="/assets/step-01-envelope.svg" width="160" height="117" alt="" />
           <p className="t-h2">This collab is no longer open.</p>
           <p className="muted">Nothing to bid on here.</p>
           <Lq as="a" className="lq-p" href="#jobs">
@@ -978,7 +978,7 @@ function BidScreen({ param: id }) {
     return (
       <div className="view-in">
         <div className="empty">
-          <img src="assets/step-02-plane.svg" width="72" height="72" alt="" className="bid-plane" />
+          <img src="/assets/step-02-plane.svg" width="72" height="72" alt="" className="bid-plane" />
           <p className="t-h2">You already bid on this collab.</p>
           <p className="row wrap bid-already">
             <StatusPill status={existing.status} />

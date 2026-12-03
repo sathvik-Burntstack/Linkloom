@@ -7,7 +7,7 @@
    - Forgot password: no code either. Our team resets it by hand: the page says to email support, or use Google.
    The chosen colour carries the person into that dashboard.
    React: signin.html keeps the page frame (rings, logo); the card and the lede are drawn here, into the same elements. */
-import "../../shared/addr-start"; // first: the address bar shows only the site (shared/addr.js)
+import "../../shared/addr-start"; // first: clean address in the bar (shared/addr.js)
 import "./signin.css";
 import "../../shared/analytics";
 import { createPortal, flushSync } from "react-dom";

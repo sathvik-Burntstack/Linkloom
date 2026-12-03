@@ -62,7 +62,7 @@ function Shell() {
     <>
       <aside className="side" aria-label="Main">
         <a className="sbox brand" href="#home" aria-label="Linkloom home">
-          <img src="assets/logo-mark.svg" width="28" height="28" alt="" />
+          <img src="/assets/logo-mark.svg" width="28" height="28" alt="" />
           <span>linkloom</span>
         </a>
         <div className="sbox nav-box">
@@ -115,7 +115,7 @@ function Shell() {
       <div className="main">
         <header className="top">
           <a className="hbox hlogo" href="#home" aria-label="Linkloom home">
-            <img src="assets/logo-mark.svg" width="26" height="26" alt="" />
+            <img src="/assets/logo-mark.svg" width="26" height="26" alt="" />
             <span>linkloom</span>
           </a>
           <p className="hbox crumb" id="crumb" hidden></p>

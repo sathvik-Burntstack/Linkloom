@@ -376,7 +376,7 @@ function PaymentsScreen({ param }) {
       <div className="view-in earnings">
         <h1 className="t-h1">Payments</h1>
         <div className="empty earnings-empty">
-          <img src="assets/step-06-coins.svg" width="220" height="160" alt="" />
+          <img src="/assets/step-06-coins.svg" width="220" height="160" alt="" />
           <p className="t-h2">No payments yet</p>
           <p className="muted">
             When a creator accepts and you pay into escrow, the payment shows up here with an invoice you can

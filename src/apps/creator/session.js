@@ -2,6 +2,8 @@
    - Signed in (tokens stored): load everything from the API, then open the dashboard. A brand account is sent to the
      brand dashboard; an account that hasn't finished sign-up goes to #setup.
    - Signed out: a read-only guest view of Home and Find Jobs with the public briefs. Any other click asks them to sign in.
+   - Signed in, ID check not approved yet: Home (with the steps to approval), profile, setup, #kyc and Help only.
+     Collabs, bids, deals, earnings and messages open once a Super admin approves the ID check (core/kyc-gate.js).
    - Session lost (refresh token expired or revoked): to the shared sign-in page with the "session expired" note.
    - The prototype's own #login screen hands over to the shared sign-in page, which has the creator / brand toggle.
 
@@ -17,6 +19,7 @@ import { showSkeleton, wireBusyButtons } from "../../shared/ux";
 import { setAccountMenu } from "../../shared/react/account-menu";
 import { promptSignInSheet, showLoadFailed } from "../../shared/react/session-ui";
 import { here } from "@/shared/addr";
+import { LOCKED_UNTIL_APPROVED, approved, lockedText } from "./core/kyc-gate";
 
 const OPEN_DURING_SETUP = new Set(["setup", "login"]);
 const GUEST_ROUTES = new Set(["home", "jobs", "login"]);
@@ -201,7 +204,13 @@ export function initSession() {
       location.replace(`/signin?role=creator${/expired/.test(here()) ? "&expired=1" : ""}`);
       return null;
     }
-    return signedIn && firstLogin && !OPEN_DURING_SETUP.has(name) ? "#setup" : null;
+    if (signedIn && firstLogin && !OPEN_DURING_SETUP.has(name)) return "#setup";
+    /* collabs, bids, deals, earnings and messages wait for a Super admin to approve the ID check (core/kyc-gate.js) */
+    if (signedIn && LOCKED_UNTIL_APPROVED.has(name) && !approved()) {
+      setTimeout(() => LLD.toast(lockedText(), "shield"), 0);
+      return "#home";
+    }
+    return null;
   });
 
   store.on(why => {

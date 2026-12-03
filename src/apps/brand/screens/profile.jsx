@@ -276,7 +276,7 @@ function Setup() {
     <div className="focus auth setup" ref={root}>
       <section className="focus-art dark auth-art" aria-label="Brand profile progress">
         <p className="auth-brand">
-          <img src="assets/logo-mark.svg" width="28" height="28" alt="" />
+          <img src="/assets/logo-mark.svg" width="28" height="28" alt="" />
           <span>linkloom</span>
           <span className="auth-for">for brands</span>
         </p>
@@ -309,7 +309,7 @@ function Setup() {
             <span key={i} className={i < step ? "is-done" : i === step ? "is-now" : ""}></span>
           ))}
         </div>
-        <img className="auth-rings" src="assets/hero-rings.svg" width="610" height="660" alt="" />
+        <img className="auth-rings" src="/assets/hero-rings.svg" width="610" height="660" alt="" />
       </section>
       <section className="focus-form light auth-form">
         <form className="auth-in" noValidate data-form="" onSubmit={submit}>

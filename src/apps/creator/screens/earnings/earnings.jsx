@@ -133,7 +133,7 @@ function EmptyEarnings({ s }) {
     <div className="view-in earnings">
       <h1 className="t-h1">Earnings</h1>
       <div className="empty earnings-empty">
-        <img src="assets/step-06-coins.svg" width="220" height="160" alt="" />
+        <img src="/assets/step-06-coins.svg" width="220" height="160" alt="" />
         <p className="t-h2">No earnings yet</p>
         <p className="muted">
           {e && e.inEscrow

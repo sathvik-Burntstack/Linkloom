@@ -1,5 +1,5 @@
 /* Entry point. Import order is the prototype's <link>/<script> order: the cascade and the module side effects depend on it. */
-import "../../shared/addr-start"; // first: the address bar shows only the site (shared/addr.js)
+import "../../shared/addr-creator"; // first: clean addresses like /home, /jobs (shared/addr.js)
 import "../../shared/analytics";
 import "./styles/core.css";
 import "../../shared/layout.css"; // F1 tokens and the shared .ll-* pieces, after core.css on purpose

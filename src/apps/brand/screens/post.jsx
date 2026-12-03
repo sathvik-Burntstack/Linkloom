@@ -1164,7 +1164,7 @@ function PostScreen({ param: id }) {
     return (
       <div className="view-in">
         <div className="empty">
-          <img src="assets/step-01-envelope.svg" width="160" height="117" alt="" />
+          <img src="/assets/step-01-envelope.svg" width="160" height="117" alt="" />
           <p className="t-h2">This collab is gone.</p>
           <p className="muted">It may have been deleted. Your other collabs are safe.</p>
           <Lq as="a" className="lq-p" href="#jobs">
@@ -1178,7 +1178,7 @@ function PostScreen({ param: id }) {
     return (
       <div className="view-in">
         <div className="empty">
-          <img src="assets/step-05-stamp.svg" width="160" height="117" alt="" />
+          <img src="/assets/step-05-stamp.svg" width="160" height="117" alt="" />
           <p className="t-h2">
             {j.status === "hired"
               ? "You hired on this collab, so it is locked."

@@ -6,7 +6,7 @@ import { Skeleton } from "@/shared/react/skeleton";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { gapWords, profileGaps } from "../../core/profile-gate";
-import { here, pagePath } from "@/shared/addr";
+import { here, pathFor } from "@/shared/addr";
 
 const L = window.LLD;
 const REPORT_REASONS = [
@@ -168,7 +168,7 @@ function JobScreen({ param: id }) {
     return (
       <div className="view-in">
         <div className="empty">
-          <img src="assets/step-01-envelope.svg" width="160" height="117" alt="" />
+          <img src="/assets/step-01-envelope.svg" width="160" height="117" alt="" />
           <p className="t-h2">This collab is no longer open.</p>
           <p className="muted">The brand may have closed it or picked a creator.</p>
           <Lq as="a" className="lq-p" href="#jobs">
@@ -273,7 +273,7 @@ function JobScreen({ param: id }) {
   ].filter(Boolean);
 
   const share = async () => {
-    const url = location.origin + pagePath() + "#job-" + j.id;
+    const url = location.origin + pathFor("#job-" + j.id);
     try {
       if (navigator.share) {
         await navigator.share({ title: j.title, text: `${j.brand} is hiring on Linkloom`, url });

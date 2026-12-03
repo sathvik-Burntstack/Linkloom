@@ -308,7 +308,7 @@ function LockedRow({ c, cur }) {
 
 const Placeholder = () => (
   <div className="chat-empty">
-    <img src="assets/step-01-envelope.svg" width="200" height="146" alt="" />
+    <img src="/assets/step-01-envelope.svg" width="200" height="146" alt="" />
     <p className="t-h2">Pick a chat</p>
     <ul className="chat-rules">
       <li>
@@ -330,7 +330,7 @@ const Placeholder = () => (
 );
 const Missing = () => (
   <div className="chat-empty">
-    <img src="assets/step-03-lock.svg" width="200" height="146" alt="" className="chat-empty-ink" />
+    <img src="/assets/step-03-lock.svg" width="200" height="146" alt="" className="chat-empty-ink" />
     <p className="t-h2">This chat isn’t open</p>
     <p className="muted">
       Chat is only for deals you have paid into escrow. If a deal was cancelled or refunded, its chat closes
@@ -358,7 +358,7 @@ function LockedPane({ c }) {
   );
   return (
     <div className="chat-empty chat-lk">
-      <img src="assets/step-03-lock.svg" width="200" height="146" alt="" className="chat-empty-ink" />
+      <img src="/assets/step-03-lock.svg" width="200" height="146" alt="" className="chat-empty-ink" />
       <p className="t-h2">Chat opens after you pay</p>
       <p className="muted">
         {acc ? (
@@ -1244,7 +1244,7 @@ function MessagesScreen({ param }) {
       <div className="view-in messages-none-v">
         <h1 className="t-h1">Messages</h1>
         <div className="empty">
-          <img src="assets/step-01-envelope.svg" width="220" height="160" alt="" />
+          <img src="/assets/step-01-envelope.svg" width="220" height="160" alt="" />
           <p className="t-h2">No chats yet</p>
           <p className="muted">
             A chat opens when a creator accepts your invitation or bid and you pay into escrow. Until then,

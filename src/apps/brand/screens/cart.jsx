@@ -795,7 +795,7 @@ function CartScreen() {
           <div className="empty cart-empty" hidden={!none}>
             {!none ? null : sent.current.length ? (
               <>
-                <img src="assets/step-02-plane.svg" width="72" height="72" alt="" />
+                <img src="/assets/step-02-plane.svg" width="72" height="72" alt="" />
                 <p className="t-h2">Everyone is invited.</p>
                 <p className="muted">
                   You will get a notification when they reply. Pay into escrow from Deals once they accept.
@@ -811,7 +811,7 @@ function CartScreen() {
               </>
             ) : (
               <>
-                <img src="assets/step-01-envelope.svg" width="160" height="117" alt="" />
+                <img src="/assets/step-01-envelope.svg" width="160" height="117" alt="" />
                 <p className="t-h2">Your cart is empty.</p>
                 <p className="muted">
                   Add creators from Find creators or their profile, then set deliverables and a due date here.

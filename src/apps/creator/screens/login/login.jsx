@@ -557,13 +557,13 @@ function LoginScreen({ param }) {
     <div className="focus login" ref={root}>
       <section className="focus-art dark login-art" aria-label="Linkloom">
         <p className="login-brand">
-          <img src="assets/logo-mark.svg" width="28" height="28" alt="" />
+          <img src="/assets/logo-mark.svg" width="28" height="28" alt="" />
           <span>linkloom</span>
         </p>
         <h2 className="t-display login-line">
           Brand deals, paid{" "}on{" "}time.
         </h2>
-        <img className="login-rings" src="assets/hero-rings.svg" width="610" height="660" alt="" />
+        <img className="login-rings" src="/assets/hero-rings.svg" width="610" height="660" alt="" />
         <p className="login-art-foot">For Instagram and YouTube creators across India</p>
       </section>
 

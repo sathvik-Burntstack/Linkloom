@@ -183,7 +183,7 @@ function Notifications({ close }) {
   if (!all.length)
     return (
       <div className="empty home-nt-empty">
-        <img src="assets/step-01-envelope.svg" width="140" height="103" alt="" />
+        <img src="/assets/step-01-envelope.svg" width="140" height="103" alt="" />
         <p className="t-h2">You're all caught up.</p>
         <p className="muted">Bids, accepted invitations, deliveries and payments land here.</p>
       </div>
@@ -761,7 +761,7 @@ function HomeScreen() {
       aria-labelledby="homePostH"
     >
       {isNew ? (
-        <img className="home-post-img" src="assets/step-01-envelope.svg" width="112" height="82" alt="" />
+        <img className="home-post-img" src="/assets/step-01-envelope.svg" width="112" height="82" alt="" />
       ) : null}
       <div className="home-post-t">
         <h2 className="ll-panel-h" id="homePostH">

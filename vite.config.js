@@ -44,11 +44,25 @@ function apiPreconnect(origin) {
 /* Clean addresses (/signin, /brand, /app), as Vercel serves them with "cleanUrls" in vercel.json: the local dev and
    preview servers map them to the .html pages the same way, so the app's links work everywhere. */
 const PAGES = ["signin", "brand", "app"];
+/* The dashboards' screens as addresses (/home, /job/k1): the same list as vercel.json. The ll_app cookie
+   (shared/addr.js) says which dashboard; without it, the creator one. */
+const SCREENS = new Set(
+  "active bid bids campaign campaigns cart chat creator creators earnings forgot home job jobs kyc login messages payments pitches post profile reports reset saved setup signup support work".split(
+    " ",
+  ),
+);
 function cleanUrls() {
   const rewrite = (req, _res, next) => {
     const [path, q = ""] = req.url.split("?");
     const name = path.replace(/^\/|\/$/g, "");
+    const first = name.split("/")[0];
     if (PAGES.includes(name)) req.url = `/${name}.html${q ? "?" + q : ""}`;
+    else if (first === "brand" && name.includes("/"))
+      req.url = `/app.html${q ? "?" + q : ""}`; // a creator's brand page
+    else if (SCREENS.has(first)) {
+      const brand = /(?:^|;\s*)ll_app=brand(?:;|$)/.test(req.headers.cookie || "");
+      req.url = `/${brand ? "brand" : "app"}.html${q ? "?" + q : ""}`;
+    }
     next();
   };
   return {
@@ -70,7 +84,8 @@ export default defineConfig(({ mode }) => {
   const parity = !!(env.VITE_TEST_HOOKS || process.env.VITE_TEST_HOOKS);
   const base = (env.VITE_API_BASE_URL || BACKEND).replace(/\/+$/, "");
   return {
-    base: "./",
+    /* absolute: pages live at nested addresses (/job/k1), where "./assets" would point at /job/assets */
+    base: "/",
     plugins: [
       react(),
       cleanUrls(),

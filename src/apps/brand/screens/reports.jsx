@@ -356,7 +356,7 @@ function Start() {
         <h1 className="t-h1">Reports</h1>
       </div>
       <div className="empty rp-start">
-        <img src="assets/step-06-coins.svg" width="220" height="160" alt="" />
+        <img src="/assets/step-06-coins.svg" width="220" height="160" alt="" />
         <p className="t-h2">Reports start after your first live post</p>
         <p className="muted">
           Once you hire a creator and their post goes live, this page shows what you spent, the views you got

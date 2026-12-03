@@ -297,7 +297,7 @@ function DealsList() {
           </div>
         </header>
         <div className="empty cg-empty">
-          <img src="assets/trust-lock-coin.svg" width="200" height="140" alt="" />
+          <img src="/assets/trust-lock-coin.svg" width="200" height="140" alt="" />
           <p className="t-h2">No deals yet</p>
           <p className="muted">
             When you hire from a collab or a creator accepts your invitation, it lands here with its stage,
@@ -1754,7 +1754,7 @@ function CampaignScreen({ param: id }) {
     return (
       <div className="view-in">
         <div className="empty">
-          <img src="assets/step-05-stamp.svg" width="200" height="146" alt="" />
+          <img src="/assets/step-05-stamp.svg" width="200" height="146" alt="" />
           <p className="t-h2">This deal isn’t here</p>
           <p className="muted">The link may be old. Your other deals are safe.</p>
           <Lq as="a" className="lq-p" href="#campaigns">

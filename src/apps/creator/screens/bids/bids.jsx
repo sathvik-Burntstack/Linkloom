@@ -490,7 +490,7 @@ function BidsScreen() {
     if (!s.bids.length)
       return (
         <div className="empty bids-empty">
-          <img src="assets/step-02-plane.svg" width="72" height="72" alt="" />
+          <img src="/assets/step-02-plane.svg" width="72" height="72" alt="" />
           <p className="t-h2">No bids yet.</p>
           <p className="muted">Find a collab that fits and send your first bid. It takes about a minute.</p>
           <Lq as="a" className="lq-p" href="#jobs">
@@ -520,7 +520,7 @@ function BidsScreen() {
         </div>
       ) : (
         <div className="empty bids-empty">
-          <img src="assets/step-02-plane.svg" width="72" height="72" alt="" />
+          <img src="/assets/step-02-plane.svg" width="72" height="72" alt="" />
           <p className="t-h2">No bids waiting on brands.</p>
           <p className="muted">
             Your other bids are under{" "}

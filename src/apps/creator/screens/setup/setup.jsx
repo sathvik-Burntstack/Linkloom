@@ -850,7 +850,7 @@ function Setup() {
     <div className="focus setup" ref={root}>
       <section className="focus-art dark setup-art" aria-label="Profile setup progress">
         <p className="setup-brand">
-          <img src="assets/logo-mark.svg" width="28" height="28" alt="" />
+          <img src="/assets/logo-mark.svg" width="28" height="28" alt="" />
           <span>linkloom</span>
         </p>
         <h2 className="t-display setup-line">Brands read this before your bid.</h2>
@@ -882,7 +882,7 @@ function Setup() {
             );
           })}
         </ol>
-        <img className="setup-orbit" src="assets/step-04-orbit.svg" width="300" height="220" alt="" />
+        <img className="setup-orbit" src="/assets/step-04-orbit.svg" width="300" height="220" alt="" />
         <div className="setup-prog" aria-hidden="true">
           {STEPS.map((_, i) => (
             <span key={i} className={i < step ? "is-done" : i === step ? "is-now" : ""}></span>

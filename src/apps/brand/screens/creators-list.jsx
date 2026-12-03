@@ -845,7 +845,7 @@ function AllCreators() {
             {cardEls}
           </div>
           <div className="empty creators-empty" hidden={!empty}>
-            <img src="assets/step-04-orbit.svg" width="160" height="117" alt="" />
+            <img src="/assets/step-04-orbit.svg" width="160" height="117" alt="" />
             <p className="t-h2">No creators match all of that.</p>
             <p className="muted" data-suggest="" data-guest-ok="">
               {best && best.n ? (
@@ -1028,7 +1028,7 @@ function Saved() {
           </>
         ) : null}
         <div className="empty creators-empty" hidden={!!n}>
-          <img src="assets/step-04-orbit.svg" width="160" height="117" alt="" />
+          <img src="/assets/step-04-orbit.svg" width="160" height="117" alt="" />
           <p className="t-h2">Nobody saved yet.</p>
           <p className="muted">Tap Save on a creator to keep them here while you decide.</p>
           <Lq className="lq-p" data-go="#creators">

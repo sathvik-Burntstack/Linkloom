@@ -220,7 +220,7 @@ function KycScreen() {
     <div className="focus auth setup" ref={root}>
       <section className="focus-art dark auth-art bk-art" aria-label="About verification">
         <p className="auth-brand">
-          <img src="assets/logo-mark.svg" width="28" height="28" alt="" />
+          <img src="/assets/logo-mark.svg" width="28" height="28" alt="" />
           <span>linkloom</span>
           <span className="auth-for">for brands</span>
         </p>

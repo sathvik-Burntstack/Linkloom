@@ -264,7 +264,7 @@ function JobsScreen() {
   if (!jobs.length)
     board = (
       <div className="empty jl-empty">
-        <img src="assets/step-01-envelope.svg" width="160" height="117" alt="" />
+        <img src="/assets/step-01-envelope.svg" width="160" height="117" alt="" />
         <p className="t-h2">No collabs yet.</p>
         <p className="muted">
           Post a collab and creators who fit will bid on it. It takes about three minutes.

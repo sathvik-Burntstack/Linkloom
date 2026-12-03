@@ -50,13 +50,13 @@ import { Fld, focusFirstErr, Match, PwField, Rules, useErrs } from "./auth-ui";
 const Art = ({ line, foot, children }) => (
   <section className="focus-art dark auth-art" aria-label="Linkloom for brands">
     <p className="auth-brand">
-      <img src="assets/logo-mark.svg" width="28" height="28" alt="" />
+      <img src="/assets/logo-mark.svg" width="28" height="28" alt="" />
       <span>linkloom</span>
       <span className="auth-for">for brands</span>
     </p>
     <h2 className="t-display auth-line">{line}</h2>
     {children}
-    <img className="auth-rings" src="assets/hero-rings.svg" width="610" height="660" alt="" />
+    <img className="auth-rings" src="/assets/hero-rings.svg" width="610" height="660" alt="" />
     <p className="auth-art-foot">{foot}</p>
   </section>
 );
@@ -862,7 +862,7 @@ function StepEmail({ ctx }) {
   return (
     <>
       <div className="auth-mail">
-        <img src="assets/step-01-envelope.svg" width="140" height="103" alt="" />
+        <img src="/assets/step-01-envelope.svg" width="140" height="103" alt="" />
         <div className="auth-mail-t">
           <p>
             Sent to <b>{S.email}</b>
@@ -1368,7 +1368,7 @@ function ForgotScreen() {
         {sent ? (
           <>
             <div className="auth-mail">
-              <img src="assets/step-01-envelope.svg" width="140" height="103" alt="" />
+              <img src="/assets/step-01-envelope.svg" width="140" height="103" alt="" />
               <div className="auth-mail-t">
                 <p className="t-h3">Check your inbox</p>
                 <p>

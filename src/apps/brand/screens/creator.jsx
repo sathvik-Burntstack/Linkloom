@@ -67,7 +67,7 @@ function Gone() {
   return (
     <div className="view-in">
       <div className="empty">
-        <img src="assets/step-04-orbit.svg" width="160" height="117" alt="" />
+        <img src="/assets/step-04-orbit.svg" width="160" height="117" alt="" />
         <p className="t-h2">This creator is no longer listed.</p>
         <p className="muted">They may have paused their profile. Your saved list and cart are unchanged.</p>
         <Lq className="lq-p" data-go="#creators">
@@ -357,7 +357,7 @@ function CreatorScreen({ param: id }) {
                 </ol>
               ) : (
                 <div className="empty">
-                  <img src="assets/step-01-envelope.svg" width="160" height="117" alt="" />
+                  <img src="/assets/step-01-envelope.svg" width="160" height="117" alt="" />
                   <p className="t-h3">No past work on Linkloom yet</p>
                   <p className="muted">
                     {first(c.name)} is new here. Check the platform numbers above, or start with a small

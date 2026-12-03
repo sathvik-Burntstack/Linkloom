@@ -137,7 +137,13 @@ const KYC_STATUS = {
   not_started: "not_started",
   in_progress: "in_progress",
   pending: "under_review",
+  /* other names a review can come back as: all mean "waiting for a Super admin" */
+  submitted: "under_review",
+  under_review: "under_review",
+  in_review: "under_review",
+  action_needed: "action_needed",
   verified: "verified",
+  approved: "verified",
   rejected: "action_needed",
 };
 
