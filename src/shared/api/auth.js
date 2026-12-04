@@ -59,6 +59,8 @@ export async function registerAccount(d, remember = true) {
     role: d.role,
     fullName: d.fullName.trim(),
   };
+  /* required by the server: a 10-digit Indian mobile number */
+  if (d.phone) body.phone = d.phone;
   if (d.role === "brand" && d.brandName) body.brandName = d.brandName.trim();
   if (d.role === "creator") body.displayName = (d.displayName || d.fullName).trim();
   let t;

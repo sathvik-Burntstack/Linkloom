@@ -55,6 +55,15 @@ const COPY = {
 const isNew = u => !!u.needsOnboarding || !u.role;
 const badEmail = v =>
   !v.trim() ? "Enter your email." : "That email looks incomplete, for example you@brand.in.";
+/* the sign-up's mobile number (the server requires one): 10 digits starting 6-9, with or without +91 or a leading 0 */
+const mobileOf = v => {
+  let d = String(v || "").replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : "";
+};
+/* the server's field names, for a refusal the form has no box for */
+const FIELD_NAMES = { role: "Account type", phone: "Mobile number", non_field_errors: "", detail: "" };
 const RULES = [
   ["len", "at least 8 characters", p => p.length >= 8, "8+ characters"],
   ["letter", "a letter", p => /[a-z]/i.test(p), "A letter"],
@@ -145,6 +154,7 @@ function SignIn() {
     suName: useRef(null),
     suBrand: useRef(null),
     suEmail: useRef(null),
+    suPhone: useRef(null),
     reset: useRef(null),
     suPw: useRef(null),
     suPw2: useRef(null),
@@ -322,6 +332,18 @@ function SignIn() {
     flag("suName", "suNameErr", n.length < 2 ? "Enter your name." : "");
     if (brand) flag("suBrand", "suBrandErr", b.length < 2 ? "Enter your brand name." : "");
     if (!viaGoogle) flag("suEmail", "suEmailErr", d ? "" : badEmail(R.suEmail.current.value));
+    const phoneTyped = viaGoogle ? "" : R.suPhone.current.value;
+    const phone = mobileOf(phoneTyped);
+    if (!viaGoogle)
+      flag(
+        "suPhone",
+        "suPhoneErr",
+        !phoneTyped.trim()
+          ? "Enter your mobile number."
+          : phone
+            ? ""
+            : "Enter a 10-digit mobile number, like 98765 43210.",
+      );
     const miss = missing(pw);
     flag(
       "suPw",
@@ -351,7 +373,7 @@ function SignIn() {
       /* Google: the account exists, so add its details and password. Email: create it in one call, no code. */
       const u = viaGoogle
         ? await completeSignup(details)
-        : await registerAccount({ ...details, email: d.destination }, remember());
+        : await registerAccount({ ...details, email: d.destination, phone }, remember());
       const r = (u && u.role) || s.role;
       if (r !== s.role) setRole(r, false);
       /* new creators fill in their profile next; new brands finish their brand profile */
@@ -364,12 +386,24 @@ function SignIn() {
       const brandMsg = x?.field("brandName");
       const taken = !viaGoogle && isEmailTaken(err);
       const emailMsg = !viaGoogle && !taken ? x?.field("email") : null;
+      const phoneMsg = !viaGoogle ? x?.field("phone") : null;
       if (taken) alreadyRegistered(d.destination);
       if (emailMsg) setErr("suEmail", "suEmailErr", emailMsg);
+      if (phoneMsg) setErr("suPhone", "suPhoneErr", phoneMsg);
       if (pwMsg) setErr("suPw", "suPwErr", pwMsg);
       if (nameMsg) setErr("suName", "suNameErr", nameMsg);
       if (brandMsg) setErr("suBrand", "suBrandErr", brandMsg);
-      if (!taken && !emailMsg && !pwMsg && !nameMsg && !brandMsg) s.errs.suErr = authMessage(err);
+      if (!taken && !emailMsg && !phoneMsg && !pwMsg && !nameMsg && !brandMsg) {
+        /* a field the form has no box for: name it, instead of the server's bare "Invalid input." */
+        const d0 =
+          x && x.details && typeof x.details === "object" && !Array.isArray(x.details) ? x.details : null;
+        const k = d0 && Object.keys(d0).find(f => x.field(f));
+        s.errs.suErr = k
+          ? (FIELD_NAMES[k] ?? k)
+            ? `${FIELD_NAMES[k] ?? k}: ${x.field(k)}`
+            : x.field(k)
+          : authMessage(err);
+      }
       shake();
       setBusy("suGoBusy", false, COPY[s.role].create);
       draw();
@@ -784,6 +818,27 @@ Sign-in email: `,
           </div>
           <p className="err" id="suEmailErr">
             {err("suEmailErr")}
+          </p>
+        </div>
+        <div className="field" id="suPhoneField" hidden={s.verifiedBy === "other"}>
+          <label htmlFor="suPhone">Mobile number</label>
+          <div className="in">
+            <input
+              id="suPhone"
+              name="tel"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              maxLength={16}
+              placeholder="10-digit mobile number"
+              aria-describedby="suPhoneErr"
+              aria-invalid={s.inv.suPhone}
+              ref={R.suPhone}
+              onInput={() => (typed("suPhone", "suPhoneErr")(), draw())}
+            />
+          </div>
+          <p className="err" id="suPhoneErr">
+            {err("suPhoneErr")}
           </p>
         </div>
         <div className="field" data-new-only="">
