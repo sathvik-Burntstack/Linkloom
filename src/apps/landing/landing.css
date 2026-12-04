@@ -1591,6 +1591,9 @@ img {
   }
   .bento {
     flex-direction: column;
+    /* one column: no wrapping, or the column was as wide as its widest content instead of the screen and the
+       footer boxes ran off the right edge of small phones (331px on a 320px iPhone, 2026-12-04) */
+    flex-wrap: nowrap;
   }
   .explore,
   .contact,

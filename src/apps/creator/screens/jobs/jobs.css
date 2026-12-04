@@ -334,3 +334,10 @@
     min-height: 44px;
   }
 }
+
+/* touch screens: 16px, or iOS Safari zooms the whole page in when the sort is tapped (2026-12-04) */
+@media (pointer: coarse) {
+  .jobs-sort .select {
+    font-size: 16px;
+  }
+}

@@ -298,7 +298,8 @@
 }
 .profile-revs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  /* min(): on the smallest phones the column is never wider than the screen (it ran 40px off a 320px iPhone) */
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: var(--space-items, 16px);
 }
 

@@ -150,7 +150,8 @@ function SignIn() {
     };
   const s = S.current;
   const [, tick] = useState(0);
-  const draw = () => flushSync(() => tick(n => n + 1));
+  /* paint now; during the first draw (the layout effect below) React refuses a forced paint, so queue one there */
+  const draw = () => (s.mounting ? tick(n => n + 1) : flushSync(() => tick(n => n + 1)));
   const R = {
     email: useRef(null),
     pw: useRef(null),
@@ -449,6 +450,8 @@ function SignIn() {
 
   /* ---------- once: the first paint, the motion, Google, and a session that's already here ---------- */
   useLayoutEffect(() => {
+    s.mounting = true;
+    queueMicrotask(() => (s.mounting = false));
     setRole(s.role, false);
     /* idle: the rings breathe a little, never more than a few pixels */
     if (G) {

@@ -1530,3 +1530,14 @@ img {
 .top .avatar {
   background: var(--self);
 }
+
+/* the smallest phones (320 wide, iPhone SE 1st gen): the four header buttons pushed the account button off the
+   screen, so the logo shows only its mark there (2026-12-04) */
+@media (max-width: 374px) {
+  .hlogo span {
+    display: none;
+  }
+  .hlogo {
+    padding-inline: 14px;
+  }
+}

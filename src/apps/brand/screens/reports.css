@@ -344,6 +344,8 @@
 .rp-tbl {
   border-top: 1px solid var(--ll-rule);
   padding-top: 12px;
+  /* a table wider than a small phone scrolls sideways instead of losing its last column off the screen */
+  overflow-x: auto;
 }
 .rp-tbl summary {
   display: inline-flex;
@@ -824,5 +826,13 @@
 @media (pointer: coarse) {
   .rp-who {
     min-height: 44px;
+  }
+}
+
+/* the smallest phones (320 wide): tighter cells so most tables fit without scrolling (2026-12-04) */
+@media (max-width: 374px) {
+  .rp-tbl th,
+  .rp-tbl td {
+    padding-inline: 5px;
   }
 }

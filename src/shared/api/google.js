@@ -173,8 +173,11 @@ function attachPhone(button, onState, extra) {
     goToGoogle(extra?.());
   };
   button.addEventListener("click", click, true);
-  if (IN_APP) onState?.("failed", IN_APP_MSG);
-  else onState?.("ready");
+  /* after the caller's own render: attachGoogle is called while the page draws, where a redraw is refused */
+  queueMicrotask(() => {
+    if (IN_APP) onState?.("failed", IN_APP_MSG);
+    else onState?.("ready");
+  });
   return {
     retry() {},
     pause(on) {
