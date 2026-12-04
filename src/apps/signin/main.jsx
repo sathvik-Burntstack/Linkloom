@@ -52,7 +52,11 @@ const COPY = {
     hello: "Opening your brand dashboard",
   },
 };
-const isNew = u => !!u.needsOnboarding || !u.role;
+/* Only an account with no side yet (a fresh Google sign-in) adds its name and password here (/signup/complete/).
+   An email account already has its role; "needsOnboarding" stays true until its profile is filled in, and sending it
+   back to this form made it call /signup/complete/ again, which the server refuses: email sign-in looked broken for
+   everyone who hadn't finished setup (2026-12-04). Those accounts go to their dashboard's setup instead (open). */
+const isNew = u => !u.role;
 const badEmail = v =>
   !v.trim() ? "Enter your email." : "That email looks incomplete, for example you@brand.in.";
 /* the sign-up's mobile number (the server requires one): 10 digits starting 6-9, with or without +91 or a leading 0 */
@@ -417,12 +421,13 @@ function SignIn() {
       verified(user, "other");
       return;
     }
-    open(user.role);
+    open(user.role, user);
   }
-  function open(r) {
+  function open(r, user) {
     /* An account keeps the side it signed up on, whichever tab is selected here. */
     if (r !== s.role) setRole(r, false);
-    handoff(COPY[r].dash);
+    /* signed up but the profile isn't filled in yet: straight to setup */
+    handoff(user && user.needsOnboarding ? COPY[r].setup : COPY[r].dash);
   }
   /* hand-off: the rings slide together and lock, the chosen colour weaves up, then the dashboard opens */
   const handoff = href => {
@@ -532,7 +537,7 @@ function SignIn() {
     /* (Not when they came to change their password: that starts with a fresh code.) */
     if (isSignedIn() && !q.get("out") && !q.get("forgot")) {
       fetchMe()
-        .then(u => (isNew(u) ? ((s.mode = "signup"), verified(u, "other")) : open(u.role)))
+        .then(u => (isNew(u) ? ((s.mode = "signup"), verified(u, "other")) : open(u.role, u)))
         .catch(() => clearAuth());
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
