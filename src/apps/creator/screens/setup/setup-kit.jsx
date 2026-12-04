@@ -260,9 +260,13 @@ export function useErrors() {
 
 /** The starting-price fields. `pre` is the id prefix ("setup-" or "pe-"), `d` = { format, price, days } (kept up to date). */
 export function PriceFields({ attr, pre, d, E, onChange, ids }) {
+  /* `d` is a plain object, so changing it doesn't redraw. The "For one" select shows d.format, and without a redraw
+     React put it straight back to "Choose" after every pick (seen on iPhones, 2026-12-03): redraw on each change. */
+  const [, redraw] = useState(0);
   const put = (k, v, id) => {
     d[k] = v;
     E.clear(id);
+    redraw(n => n + 1);
     onChange && onChange();
   };
   const F = props => <Field attr={attr} pre={pre} ids={ids} err={E.errs[props.id]} {...props} />;
