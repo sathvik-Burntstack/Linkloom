@@ -7,6 +7,7 @@
    React screen (see src/shared/react/view.jsx). */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { clearDraft, loadDraft, saveDraft } from "@/shared/drafts";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet, Photo } from "@/shared/react/view";
 import { openPhoto } from "@/shared/react/photo-viewer";
@@ -476,8 +477,14 @@ function ReportSheet({ t, cr, close, done }) {
 }
 
 /* ---------- the composer: text, file chips, the PII guard ---------- */
-function Composer({ cr, fn, pending, setPending, fileErr, setFileErr, addFiles, onSend }) {
-  const [v, setV] = useState("");
+function Composer({ tid, cr, fn, pending, setPending, fileErr, setFileErr, addFiles, onSend }) {
+  const KEY = "chat:" + tid;
+  const [v, setV] = useState(() => loadDraft(KEY) || "");
+  /* an unsent message stays on this device per conversation, also if the app is left (shared/drafts.js) */
+  useEffect(() => {
+    if (v) saveDraft(KEY, v);
+    else clearDraft(KEY);
+  }, [v, KEY]);
   const inp = useRef(null),
     warn = useRef(null),
     btn = useRef(null),
@@ -1173,6 +1180,8 @@ function Chat({ t, onInbox }) {
       </ol>
       <div className="chat-foot">
         <Composer
+          key={t.id}
+          tid={t.id}
           cr={cr}
           fn={fn}
           pending={pending}

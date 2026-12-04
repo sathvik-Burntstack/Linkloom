@@ -11,6 +11,7 @@ import { BID_BEFORE_KYC } from "../../flags";
 import { openKyc } from "../../core/kyc-gate";
 import { needProfile, profileGaps } from "../../core/profile-gate";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { loadDraft, saveDraft } from "@/shared/drafts";
 
 const L = window.LLD;
 const SS_KEY = "ll.bidDrafts";
@@ -49,15 +50,18 @@ function checkUrl(raw) {
   }
 }
 
-const saveDrafts = () => {
+/* unsent bids stay on this device (shared/drafts.js), also after the app is closed; they used to live in
+   sessionStorage (SS_KEY), which phones drop with the tab, and are carried over from there once */
+const saveDrafts = () => saveDraft("bids", LLD_DATA.bidDrafts || {});
+{
+  let kept = loadDraft("bids");
   try {
-    sessionStorage.setItem(SS_KEY, JSON.stringify(LLD_DATA.bidDrafts || {}));
+    const old = JSON.parse(sessionStorage.getItem(SS_KEY) || "null");
+    if (old) kept = Object.assign({}, old, kept || {});
+    sessionStorage.removeItem(SS_KEY);
   } catch (e) {}
-};
-try {
-  const raw = sessionStorage.getItem(SS_KEY);
-  if (raw) LLD_DATA.bidDrafts = Object.assign({}, JSON.parse(raw), LLD_DATA.bidDrafts || {});
-} catch (e) {}
+  if (kept) LLD_DATA.bidDrafts = Object.assign({}, kept, LLD_DATA.bidDrafts || {});
+}
 
 const KYC_BANNER = {
   not_started: [
@@ -113,7 +117,7 @@ function Review({ j, d, price, pd, views, why, maxDate, save, close }) {
     ok = kycNow === "verified" || BID_BEFORE_KYC,
     later = kycNow !== "verified"; // only reachable unverified with the C10 trial on
   const lead = daysBetween(pd, maxDate);
-  const sent = nb =>
+  const sent = nb => {
     L.store.set(st => {
       st.bids = st.bids.filter(x => x.id !== nb.id);
       st.bids.unshift(nb);
@@ -123,6 +127,8 @@ function Review({ j, d, price, pd, views, why, maxDate, save, close }) {
       delete st.bidDrafts[j.id];
       st.justSent = nb.id;
     }, "bid-sent");
+    saveDrafts(); // the sent bid's draft is gone from this device too
+  };
   const send = () => {
     if (LLD_DATA.kyc.status !== "verified" && !BID_BEFORE_KYC)
       return setErr("Verify your ID before sending.");
@@ -314,8 +320,16 @@ function BidForm({ j }) {
   const maxPaise = Math.round((j.budget * (1 + (R.overBudgetPct || 0) / 100)) / 100) * 100;
   const pf = s.me.platforms[j.platform];
   const portfolio = (s.me.portfolio || []).map(p => ({ ...p, chk: checkUrl(p.url) })).filter(p => p.chk.ok);
+  /* the draft kept on this device is looked up here too: at load time the account may not be known yet */
   const d =
-    s.bidDrafts[j.id] || (s.bidDrafts[j.id] = { price: "", why: "", views: "", postDate: "", links: [""] });
+    s.bidDrafts[j.id] ||
+    (s.bidDrafts[j.id] = (loadDraft("bids") || {})[j.id] || {
+      price: "",
+      why: "",
+      views: "",
+      postDate: "",
+      links: [""],
+    });
   if (!d.links || !d.links.length) d.links = [""];
   const kyc = s.kyc.status,
     verified = kyc === "verified" || BID_BEFORE_KYC; // the trial asks for the ID check after acceptance instead

@@ -9,6 +9,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { clearDraft, loadDraft, onLeave, saveDraft } from "@/shared/drafts";
 import { Match, PwField, Rules, focusFirstErr, useErrs } from "./auth-ui";
 import { LogoPicker } from "./logo-picker";
 import { deletionAsked, openDeleteAccount, requestHref } from "@/shared/react/delete-account";
@@ -108,6 +109,16 @@ let D = null;
 store.on(why => {
   if (why === "signed-in" || why === "signed-out") D = null;
 });
+/* the setup draft also stays on this device when the brand leaves the app (shared/drafts.js), until it's saved */
+const DRAFT = "brand-setup";
+function keepDraft() {
+  if (!D) return;
+  if (!saveDraft(DRAFT, D)) saveDraft(DRAFT, { ...D, logo: null }); // a logo too big for the device's storage
+}
+function restoreDraft() {
+  const d = loadDraft(DRAFT);
+  return d && typeof d === "object" ? { ...freshDraft(), ...d } : null;
+}
 function freshDraft() {
   const s = store.s,
     me = s.me,
@@ -130,7 +141,7 @@ function freshDraft() {
 }
 
 function Setup() {
-  if (!D) D = freshDraft();
+  if (!D) D = restoreDraft() || freshDraft();
   const [, redraw] = useState(0);
   const draw = () => flushSync(() => redraw(n => n + 1));
   const { errs, setErrs, clear, inv } = useErrors();
@@ -154,10 +165,15 @@ function Setup() {
   useLayoutEffect(() => {
     R.current.alive = true;
     mo("stagger", [...body.current.children]);
+    const stopLeave = onLeave(keepDraft);
     return () => {
       R.current.alive = false;
+      stopLeave();
+      keepDraft();
     };
   }, []);
+  /* every change redraws: keep the draft after each one */
+  useEffect(() => keepDraft());
   /* the rail: a thread pulls to the step you reach */
   useLayoutEffect(() => {
     const ns = root.current.querySelectorAll(".auth-rail-n");
@@ -252,6 +268,7 @@ function Setup() {
         }, "brand-profile-saved");
         const done = () => {
           D = null;
+          clearDraft(DRAFT);
           L.toast("Brand profile saved", "check");
           L.go("#home");
         };

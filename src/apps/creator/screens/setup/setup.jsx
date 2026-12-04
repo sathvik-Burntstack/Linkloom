@@ -11,6 +11,7 @@ import { ApiError, apiEnabled } from "@/shared/api/client";
 import { submitCreatorOnboarding } from "@/shared/api/onboarding";
 import { fmtMobileInput, mobileDigits, upiError } from "../../core/profile-gate";
 import { Icon, Lq } from "@/shared/react/view";
+import { clearDraft, loadDraft, onLeave, saveDraft } from "@/shared/drafts";
 import {
   BIO_MAX,
   CAT_MAX,
@@ -59,8 +60,26 @@ const press = el => {
 };
 const maskPhone = d => "+91 " + d.slice(0, 2) + "•••••" + d.slice(7);
 
-/* ---------- draft: survives step changes and leaving the screen; reset on a new sign-in ---------- */
+/* ---------- draft: survives step changes, leaving the screen, and leaving the app (kept on this device by
+   shared/drafts.js until the profile is saved; a photo too big for the device's storage is the one thing dropped) */
 let D = null;
+const DRAFT = "creator-setup";
+function keepDraft() {
+  if (!D) return;
+  if (!saveDraft(DRAFT, D)) saveDraft(DRAFT, { ...D, photo: null, photoState: null });
+}
+function restoreDraft() {
+  const d = loadDraft(DRAFT);
+  if (!d || typeof d !== "object") return null;
+  const f = fresh();
+  return {
+    ...f,
+    ...d,
+    ig: { ...f.ig, ...d.ig },
+    yt: { ...f.yt, ...d.yt },
+    price: { ...f.price, ...d.price },
+  };
+}
 store.on(why => {
   if (why === "signed-in") D = null;
 });
@@ -609,7 +628,7 @@ function StepPhoto({ photoApi, E }) {
 
 function Setup() {
   const sess = store.s.session;
-  if (!D) D = fresh();
+  if (!D) D = restoreDraft() || fresh();
   if (!D.price) D.price = { format: "", price: "", days: "" };
   const [paintN, setPaintN] = useState(0);
   const [, tick] = useState(0);
@@ -644,9 +663,30 @@ function Setup() {
   };
   useLayoutEffect(() => {
     setLive(`Step ${D.step + 1} of ${STEPS.length}: ${STEPS[D.step].t}`);
+    /* keep the draft on this device: shortly after each change, and when the app is hidden or left */
+    const keep = () => {
+      if (photoApi.current && D) D.photoState = photoApi.current.state();
+      keepDraft();
+    };
+    let t = 0;
+    const soon = () => {
+      clearTimeout(t);
+      t = setTimeout(keep, 400); // after the field's own handler has written the value into the draft
+    };
+    const el = root.current;
+    el.addEventListener("input", soon);
+    el.addEventListener("change", soon);
+    el.addEventListener("click", soon);
+    const stopLeave = onLeave(keep);
     return () => {
       R.current.alive = false;
+      clearTimeout(t);
+      el.removeEventListener("input", soon);
+      el.removeEventListener("change", soon);
+      el.removeEventListener("click", soon);
+      stopLeave();
       if (photoApi.current && D) D.photoState = photoApi.current.state();
+      keepDraft();
     };
   }, []);
   useLayoutEffect(() => {
@@ -686,6 +726,7 @@ function Setup() {
   const go = i => {
     D.step = i;
     paint(true);
+    keepDraft();
   };
   const signOut = () => {
     store.set(x => {
@@ -791,6 +832,7 @@ function Setup() {
           .catch(() => undefined);
       }
       D = null;
+      clearDraft(DRAFT); // saved: the draft on this device is done with
       LLD.toast(message, "check");
       LLD.go("#profile");
     };

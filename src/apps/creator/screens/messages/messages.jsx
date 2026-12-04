@@ -4,6 +4,7 @@
    React screen (see src/shared/react/view.jsx). */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { clearDraft, loadDraft, saveDraft } from "@/shared/drafts";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet, Photo } from "@/shared/react/view";
 import { LockIc, NetBanner, PayPill } from "../active/deal-ui";
@@ -244,7 +245,13 @@ function BlockSheet({ t, a, close, yes }) {
 
 /* ---------- the composer ---------- */
 function Composer({ t, onSend }) {
-  const [v, setV] = useState("");
+  const KEY = "chat:" + t.id;
+  const [v, setV] = useState(() => loadDraft(KEY) || "");
+  /* an unsent message stays on this device per conversation, also if the app is left (shared/drafts.js) */
+  useEffect(() => {
+    if (v) saveDraft(KEY, v);
+    else clearDraft(KEY);
+  }, [v, KEY]);
   const inp = useRef(null),
     warn = useRef(null),
     btn = useRef(null);
@@ -756,7 +763,7 @@ function Chat({ t, onInbox }) {
             </Lq>
           </div>
         ) : (
-          <Composer t={t} onSend={send} />
+          <Composer key={t.id} t={t} onSend={send} />
         )}
       </div>
     </div>

@@ -29,6 +29,7 @@ import {
 } from "../../shared/api/auth";
 import { ApiError, clearAuth, isSignedIn } from "../../shared/api/client";
 import { pageSearch } from "../../shared/addr";
+import { clearDraft, loadDraft, onLeave, saveDraft } from "../../shared/drafts";
 
 const G = matchMedia("(prefers-reduced-motion: reduce)").matches ? null : gsap;
 const q = new URLSearchParams(pageSearch());
@@ -179,6 +180,23 @@ function SignIn() {
   };
   const remember = () => R.remember.current.checked;
 
+  /* what was typed (never a password) stays on this device if the person leaves the app before finishing, and is
+     put back when they return (shared/drafts.js); cleared once they're signed in */
+  const FORM = "sign-in-form";
+  const keepForm = () => {
+    if (s.mounting || s.verifiedUser) return;
+    const v = r => (R[r].current ? R[r].current.value : "");
+    saveDraft(FORM, {
+      role: s.role,
+      mode: s.mode === "signup" ? "signup" : "signin",
+      email: v("email"),
+      name: v("suName"),
+      brand: v("suBrand"),
+      suEmail: v("suEmail"),
+      phone: v("suPhone"),
+    });
+  };
+
   /* role: copy, colours, links; the chosen ring steps forward and the butter thread re-stitches */
   function setRole(r, animate) {
     s.role = r;
@@ -222,6 +240,7 @@ function SignIn() {
   function setMode(m, focus = true) {
     if (m === "signin" || (m === "reset" && s.verifiedUser)) resetVerification();
     s.mode = m;
+    keepForm();
     Object.keys(s.inv).forEach(k => s.inv[k] === "true" && (s.inv[k] = "false"));
     Object.keys(s.errs).forEach(k => (s.errs[k] = ""));
     paint();
@@ -432,6 +451,7 @@ function SignIn() {
   }
   /* hand-off: the rings slide together and lock, the chosen colour weaves up, then the dashboard opens */
   const handoff = href => {
+    clearDraft(FORM);
     document.getElementById("curtainT").textContent = COPY[s.role].hello + "…";
     if (!G) {
       location.href = href;
@@ -453,6 +473,23 @@ function SignIn() {
     s.mounting = true;
     queueMicrotask(() => (s.mounting = false));
     setRole(s.role, false);
+    /* back after leaving the app: the form as it was left */
+    const kept = !q.get("out") && !q.get("forgot") ? loadDraft(FORM) : null;
+    if (kept && typeof kept === "object") {
+      const put = (r, v) => {
+        if (v && R[r].current && !R[r].current.value) R[r].current.value = String(v);
+      };
+      if (!q.get("role") && (kept.role === "brand" || kept.role === "creator") && kept.role !== s.role)
+        setRole(kept.role, false);
+      put("email", kept.email);
+      put("suName", kept.name);
+      put("suBrand", kept.brand);
+      put("suEmail", kept.suEmail);
+      put("suPhone", kept.phone);
+      if (kept.mode === "signup" && s.mode === "signin") s.mode = "signup";
+      draw();
+    }
+    onLeave(keepForm);
     /* idle: the rings breathe a little, never more than a few pixels */
     if (G) {
       G.from("#rings", { opacity: 0, scale: 0.94, duration: 1.1, ease: "power3.out" });
@@ -550,6 +587,7 @@ function SignIn() {
     if (errId) setErr(input, errId, "");
     s.errs.formErr = "";
     s.errs.suErr = "";
+    keepForm();
   };
   const eye = k => (
     <button
