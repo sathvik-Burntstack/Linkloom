@@ -4,6 +4,7 @@
    to pitch again after 15 days. React screen (see src/shared/react/view.jsx). */
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 import { isVerified, openKyc } from "../../core/kyc-gate";
 import { BID_BEFORE_KYC, CREATOR_KYC } from "../../flags";
 import { here } from "@/shared/addr";
@@ -260,6 +261,8 @@ function PitchSheet({ p, editing, close, onDone, onOff, onStale }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const msgRef = useRef(null);
+  const formRef = useRef(null);
+  const draft = useFormDraft(formRef, (editing ? "pitch-edit:" : "pitch:") + p.id); // kept on this device until it's sent
   const lastLink = useRef(null);
   const focusNew = useRef(false);
   useEffect(() => {
@@ -286,6 +289,7 @@ function PitchSheet({ p, editing, close, onDone, onOff, onStale }) {
     try {
       const r = editing ? await L.live.editPitch(mp.id, body) : await L.live.sendPitch(p.id, body);
       const camp = p.openBriefs.find(x => x.id === body.campaignId);
+      draft.done();
       close();
       onDone({
         ...r,
@@ -306,7 +310,7 @@ function PitchSheet({ p, editing, close, onDone, onOff, onStale }) {
   };
 
   return (
-    <form className="stack bp-sheet" noValidate onSubmit={submit}>
+    <form className="stack bp-sheet" noValidate onSubmit={submit} ref={formRef}>
       <p className="bp-rule">
         <Icon n="info" className="ic" />
         <span>

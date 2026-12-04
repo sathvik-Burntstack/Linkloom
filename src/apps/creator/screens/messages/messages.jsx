@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { clearDraft, loadDraft, saveDraft } from "@/shared/drafts";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet, Photo } from "@/shared/react/view";
 import { LockIc, NetBanner, PayPill } from "../active/deal-ui";
@@ -134,6 +135,8 @@ const REASONS = [
   "Something else",
 ];
 function ReportSheet({ t, close, done }) {
+  const formRef = useRef(null);
+  const draft = useFormDraft(formRef, "report-chat:" + t.id); // kept on this device until it's sent
   const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -160,12 +163,13 @@ function ReportSheet({ t, close, done }) {
     L.store.set(() => {
       t.reported = { at: C.iso(), reason, note: note.trim() };
     }, "chat-report");
+    draft.done();
     close();
     L.toast("Report sent. The trust team replies within 24 hours.", "flag");
     done();
   };
   return (
-    <form className="chat-sheet" noValidate onSubmit={submit}>
+    <form className="chat-sheet" noValidate onSubmit={submit} ref={formRef}>
       <p className="muted">
         Linkloom’s trust team reads the chat and replies within 24 hours. {t.brand} is not told who reported
         it.

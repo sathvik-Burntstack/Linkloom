@@ -4,6 +4,7 @@
    React screens (see src/shared/react/view.jsx); the ticket list lives in a small store both screens read. */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, Lq } from "@/shared/react/view";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 import { support, supportError, SUPPORT_EMAIL, SUPPORT_OFF, TOPICS } from "./api";
 
 const MAX_FILES = 3,
@@ -281,7 +282,10 @@ export function installSupport(host) {
     const [err, setErr] = useState("");
     const [busy, setBusy] = useState(false);
     const subjRef = useRef(null),
-      msgRef = useRef(null);
+      msgRef = useRef(null),
+      formRef = useRef(null);
+    /* what's typed stays on this device until it's sent, also if the app is left */
+    const draft = useFormDraft(formRef, "support-new" + (orderId ? ":" + orderId : ""));
     if (!L.live || st.off)
       return (
         <div className="view-in sp">
@@ -310,6 +314,7 @@ export function installSupport(host) {
       setBusy(true);
       try {
         const t = await support.create({ topic, orderId: deal || null, subject: s, message: m, files });
+        draft.done();
         cache[t.id] = t.messages.length ? t : null;
         (st.tickets = st.tickets || []).unshift(t);
         changed();
@@ -334,7 +339,7 @@ export function installSupport(host) {
             </p>
           </div>
         </header>
-        <form className="card sp-form" noValidate onSubmit={submit}>
+        <form className="card sp-form" noValidate onSubmit={submit} ref={formRef}>
           <div className="field">
             <label htmlFor="spTopic">What's it about?</label>
             <select className="select" id="spTopic" value={topic} onChange={e => setTopic(e.target.value)}>
@@ -460,6 +465,9 @@ export function installSupport(host) {
     const [loadErr, setLoadErr] = useState(null);
     const [text, setText] = useState("");
     const [files, setFiles] = useState([]);
+    const replyRef = useRef(null);
+    /* an unsent reply stays on this device (the form exists once the request has loaded) */
+    const replyDraft = useFormDraft(replyRef, t ? "support-reply:" + id : null);
     const [err, setErr] = useState("");
     const [busy, setBusy] = useState("");
     useEffect(() => {
@@ -549,6 +557,7 @@ export function installSupport(host) {
       setBusy("send");
       try {
         const m = await support.reply(id, body, files);
+        replyDraft.done();
         const next = {
           ...t,
           status: "open",
@@ -610,7 +619,7 @@ export function installSupport(host) {
       );
     else
       foot = (
-        <form className="card sp-reply" noValidate onSubmit={reply}>
+        <form className="card sp-reply" noValidate onSubmit={reply} ref={replyRef}>
           <label className="label" htmlFor="spReply">
             {t.status === "waiting_on_user" ? "Support is waiting for your reply" : "Add to this request"}
           </label>

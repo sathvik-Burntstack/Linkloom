@@ -6,6 +6,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon, Lq, Photo } from "@/shared/react/view";
+import { clearDraft, loadDraft, saveDraft } from "@/shared/drafts";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 import { Cav, CrMini, Glyph, Ver } from "./kit";
 import { previewDelivery } from "./pay";
 
@@ -576,6 +578,8 @@ function ReviewForm({ c, k, onSaved, onCancel }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const box = useRef(null);
+  /* the review text stays on this device until it's posted */
+  const draft = useFormDraft(box, "review:" + c.id);
   const f = K().first(k);
   const submit = async e => {
     e.preventDefault();
@@ -594,6 +598,7 @@ function ReviewForm({ c, k, onSaved, onCancel }) {
         return;
       }
     }
+    draft.done();
     onSaved(rating, text.trim());
   };
   return (
@@ -848,10 +853,13 @@ function NowPanel({ c, ui, act }) {
               placeholder="What should change? Be specific: the hook, a line, a frame."
               aria-describedby="cwVnoteErr"
               aria-invalid={vErr.invalid ? "true" : undefined}
-              defaultValue={ui.vnote || ""}
+              defaultValue={ui.vnote || loadDraft("deal-note:" + c.id) || ""}
               ref={vn}
               onInput={e => {
                 ui.vnote = e.currentTarget.value;
+                /* kept on this device, also if the app is left before approving or asking for a revision */
+                if (ui.vnote) saveDraft("deal-note:" + c.id, ui.vnote);
+                else clearDraft("deal-note:" + c.id);
                 if (e.currentTarget.value.trim()) setVErr(x => ({ msg: "", invalid: x.invalid }));
               }}
             />
@@ -1288,6 +1296,7 @@ function Campaign({ c }) {
           .then(
             () => {
               ui.vnote = "";
+              clearDraft("deal-note:" + c.id);
               L.toast(`Approved. Our team will confirm with you, then pay ${f}.`, "check");
               L.route();
             },
@@ -1313,6 +1322,7 @@ function Campaign({ c }) {
         }
       }, "delivery-approved");
       ui.vnote = "";
+      clearDraft("deal-note:" + c.id);
       L.toast(`Approved. Release ${L.inr(c.price)} when you are ready.`, "check");
       paint();
     },
@@ -1333,6 +1343,7 @@ function Campaign({ c }) {
           () => {
             mark();
             ui.vnote = "";
+            clearDraft("deal-note:" + c.id);
             L.toast(`Revision sent to ${f}`, "send");
             paint();
             void L.live.refresh();
@@ -1346,6 +1357,7 @@ function Campaign({ c }) {
       }
       mark();
       ui.vnote = "";
+      clearDraft("deal-note:" + c.id);
       L.toast(`Revision sent to ${f}`, "send");
       paint();
     },

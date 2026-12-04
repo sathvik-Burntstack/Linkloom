@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 import {
   BIO_MAX,
   CAT_MAX,
@@ -78,6 +79,10 @@ function EditSheet({ at, close, done }) {
     photo = useRef(null),
     lt = useRef(null),
     lu = useRef(null);
+  /* unsaved edits stay on this device until Save, also if the app is left */
+  const draft = useFormDraft(box, "profile-edit", () =>
+    LLD.toast("We kept the changes you hadn't saved yet.", "info"),
+  );
   const f = id => (box.current ? box.current.querySelector("#pe-" + id) : null);
   const v = id => (f(id) || {}).value || "";
   useLayoutEffect(() => {
@@ -315,6 +320,7 @@ function EditSheet({ at, close, done }) {
             LLD.toast("Your starting price wasn't saved. " + LLD.live.errorText(er), "alert");
           });
     }
+    draft.done();
     close();
     done(true);
     LLD.toast("Profile updated", "check");

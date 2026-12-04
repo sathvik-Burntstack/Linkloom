@@ -7,6 +7,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon, Lq } from "@/shared/react/view";
+import { clearDraft, loadDraft, saveDraft } from "@/shared/drafts";
 import { AvailPill, CkGlyph, CrAvatar, VerBadge } from "./kit";
 
 const L = window.LLD,
@@ -69,8 +70,14 @@ const formatsFor = (c, p) => {
 };
 const rateOf = (c, f) => (c.rates || {})[String(f).toLowerCase()] || 0;
 const listed = (c, d) => d.items.reduce((n, it) => n + rateOf(c, it.f) * it.n, 0);
+/* each offer being written stays on this device too (shared/drafts.js), also if the app is left; dropped once sent */
 function draft(c) {
   const u = ui();
+  if (!u.drafts[c.id]) {
+    const kept = loadDraft("cart:" + c.id);
+    if (kept && typeof kept === "object" && Array.isArray(kept.items) && kept.items.length)
+      u.drafts[c.id] = kept;
+  }
   if (!u.drafts[c.id]) {
     const p = c.platforms[0].p,
       f = formatsFor(c, p)[0];
@@ -233,7 +240,7 @@ function CartRow({ c, onRemove, onSend, rowRef, onDirty }) {
     setFocusSel(null);
   }, [focusSel]);
   const up = () => {
-    draft(c);
+    saveDraft("cart:" + c.id, draft(c));
     redraw(n => n + 1);
     onDirty && onDirty(); // the screen's total follows the row's price
   };
@@ -728,6 +735,7 @@ function CartScreen() {
             s.campaigns.push(camp);
             s.cart = s.cart.filter(x => x !== c.id);
             if (s.ui && s.ui.cart && s.ui.cart.drafts) delete s.ui.cart.drafts[c.id];
+            clearDraft("cart:" + c.id);
             s.notifications.unshift({
               id: "n" + Date.now(),
               kind: "invited",

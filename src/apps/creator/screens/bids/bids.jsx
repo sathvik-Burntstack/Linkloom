@@ -11,6 +11,7 @@ import { flushSync } from "react-dom";
 import { KYC_AFTER_ACCEPT, kycOwed, openKyc } from "../../core/kyc-gate";
 import { DirectOffers } from "../../live/creator-offers";
 import { Icon, Lq, openReactSheet, Photo } from "@/shared/react/view";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 
 const L = window.LLD;
 /* the exact statuses the Filter menu offers; "shortlisted" is a viewed bid the brand shortlisted */
@@ -139,6 +140,8 @@ function FeedbackSheet({ b, m, s, close, done }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const firstRate = useRef(null);
+  const formRef = useRef(null);
+  const draft = useFormDraft(formRef, "bid-feedback:" + b.id); // kept on this device until it's sent
   const submit = async e => {
     e.preventDefault();
     if (!rate) {
@@ -166,12 +169,13 @@ function FeedbackSheet({ b, m, s, close, done }) {
         at: L.today().toISOString(),
       };
     }, "bid-feedback");
+    draft.done();
     close();
     done(`Feedback sent to ${m.brand}`);
     L.toast("Feedback sent", "check");
   };
   return (
-    <form className="stack bids-fbform" noValidate onSubmit={submit}>
+    <form className="stack bids-fbform" noValidate onSubmit={submit} ref={formRef}>
       <p className="muted">
         {m.title} is approved and closed. Tell other creators what working with {m.brand} was like.
       </p>

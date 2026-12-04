@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
 import { clearDraft, loadDraft, onLeave, saveDraft } from "@/shared/drafts";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 import { Match, PwField, Rules, focusFirstErr, useErrs } from "./auth-ui";
 import { LogoPicker } from "./logo-picker";
 import { deletionAsked, openDeleteAccount, requestHref } from "@/shared/react/delete-account";
@@ -809,6 +810,10 @@ function EditSheet({ toBilling, close, done }) {
   const [ferr, setFerr] = useState("");
   const box = useRef(null),
     cityX = useRef(null);
+  /* unsaved edits stay on this device until Save, also if the app is left */
+  const draft = useFormDraft(box, "brand-profile-edit", () =>
+    L.toast("We kept the changes you hadn't saved yet.", "info"),
+  );
   const put = k => v => {
     setF(x => ({ ...x, [k]: v }));
     clear(k);
@@ -886,6 +891,7 @@ function EditSheet({ toBilling, close, done }) {
         )
         .catch(er => L.toast(L.live.errorText(er), "alert"));
     }
+    draft.done();
     close();
     done(toBilling ? "[data-editbill]" : "[data-edit]");
     let back = "";

@@ -5,6 +5,7 @@ import { BrandChip, FitChip, Glyph, StatusPill } from "../../ui/brief-card";
 import { Skeleton } from "@/shared/react/skeleton";
 import { reportAbuse, supportError } from "@/shared/support/api";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { useFormDraft } from "@/shared/react/use-form-draft";
 import { gapWords, profileGaps } from "../../core/profile-gate";
 import { here, pathFor } from "@/shared/addr";
 
@@ -59,6 +60,8 @@ function ReportSheet({ j, close }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const firstRadio = useRef(null);
+  const formRef = useRef(null);
+  const draft = useFormDraft(formRef, "report-job:" + j.id); // kept on this device until it's sent
   const submit = async e => {
     e.preventDefault();
     if (!reason) {
@@ -83,11 +86,12 @@ function ReportSheet({ j, close }) {
     L.store.set(st => {
       st.reports.push({ job: j.id, reason, text, at: new Date().toISOString() });
     }, "job-report");
+    draft.done();
     close();
     L.toast("Report sent. Our team will look at it.", "flag");
   };
   return (
-    <form className="stack job-rep" noValidate onSubmit={submit}>
+    <form className="stack job-rep" noValidate onSubmit={submit} ref={formRef}>
       <p className="muted">Tell us what is wrong. The brand will not see who reported it.</p>
       <fieldset className="job-rep-set">
         <legend className="t-label">What is the problem?</legend>

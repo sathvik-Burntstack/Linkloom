@@ -5,6 +5,7 @@
    React sheets (see src/shared/react/view.jsx). */
 import { useEffect, useRef, useState } from "react";
 import { Icon, Lq, openReactSheet } from "@/shared/react/view";
+import { clearDraft, loadDraft, saveDraft } from "@/shared/drafts";
 import { CrChip } from "./kit";
 import { here } from "@/shared/addr";
 import { PAY_BY_QR, PAY_QR, utrError } from "@/shared/payments/manual";
@@ -336,7 +337,12 @@ const UPI_STEPS = f => [
 function UpiPaySheet({ c, close }) {
   const k = K().cr(c.creator),
     f = K().first(k);
-  const [utr, setUtr] = useState("");
+  /* the UTR is typed after paying in the UPI app, the moment a phone may have dropped this page: keep it */
+  const [utr, setUtr] = useState(() => loadDraft("utr:" + c.id) || "");
+  useEffect(() => {
+    if (utr) saveDraft("utr:" + c.id, utr);
+    else clearDraft("utr:" + c.id);
+  }, [utr, c.id]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(() => (c.paySubmitted ? "claim" : asked()[c.id] || ""));
@@ -356,6 +362,7 @@ function UpiPaySheet({ c, close }) {
     try {
       /* the payment claim: Linkloom matches the UTR with the money received and marks the deal In escrow */
       await L.live.claimPayment(c.id, ref, c.price);
+      clearDraft("utr:" + c.id);
       remember(c.id, "claim");
       setSent("claim");
     } catch (x) {
@@ -373,6 +380,7 @@ function UpiPaySheet({ c, close }) {
             message,
             files: [],
           });
+          clearDraft("utr:" + c.id);
           remember(c.id, t.id);
           setSent(t.id || "sent");
         } catch (y) {
