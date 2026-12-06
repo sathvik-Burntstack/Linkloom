@@ -16,3 +16,11 @@ export const KYC_AFTER_ACCEPT = "";
 /** The ID check is never owed before a deal starts. Kept here, with no imports, so live/creator.js can use it without
     pulling in the store (that import cycle blanks the dashboard: store -> empty seed -> live/creator -> store). */
 export const kycOwedFor = () => false;
+
+/* Brands come onto Linkloom on this day (product decision, 2026-12-06). Until then Home tells approved creators the
+   date (the "You're approved" banner, the empty "Collabs for you" panel); from that day on the date drops out by
+   itself. Move both lines together if the launch moves. */
+export const BRANDS_LIVE_AT = "2026-12-15T00:00:00+05:30"; // midnight IST
+export const BRANDS_LIVE_DAY = "15 December";
+/** True once brands are on Linkloom. Pass the app clock (core/clock today()). */
+export const brandsLive = now => +now >= Date.parse(BRANDS_LIVE_AT);

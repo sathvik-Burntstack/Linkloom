@@ -7,10 +7,10 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { flushSync } from "react-dom";
 import { BEST_FIT_MIN, BriefCard, StatusPill } from "../../ui/brief-card";
 import { KYC_AFTER_ACCEPT, approved, kycOwed, kycWaitText, openKyc } from "../../core/kyc-gate";
-import { CREATOR_KYC } from "../../flags";
+import { BRANDS_LIVE_DAY, CREATOR_KYC, brandsLive } from "../../flags";
 import { gapWords, needProfile, profileGaps } from "../../core/profile-gate";
 import { storedUser } from "@/shared/api/client";
-import { firstTime } from "@/shared/ux";
+import { firstTime, seen } from "@/shared/ux";
 import { Icon, Lq, openReactSheet, Photo } from "@/shared/react/view";
 
 const L = window.LLD,
@@ -440,6 +440,44 @@ function bestMoment(s) {
   return (cheerNow = c);
 }
 
+/* ---------- "You're approved": the welcome once a Super admin approves the account ----------
+   Stays on Home, visit after visit, until the creator closes it (✕). Until brands come onto Linkloom (flags.js
+   BRANDS_LIVE_AT) it gives the date; from that day it says they are here, and a creator who closed the dated one sees
+   that once more. A first deal or payout moment comes first: Home has one coloured block. */
+function welcomeKeys(s) {
+  const u = storedUser();
+  const uid = (u && u.id) || s.me.handle || "anon";
+  return { soon: `${uid}-approved-welcome`, live: `${uid}-approved-welcome-live` };
+}
+function welcomeFor(s, now) {
+  if (import.meta.env.VITE_TEST_HOOKS || !s.session.signedIn || !approved()) return null;
+  const k = welcomeKeys(s);
+  if (!brandsLive(now))
+    return seen(k.soon)
+      ? null
+      : {
+          welcome: true,
+          key: k.soon,
+          ic: "check",
+          title: "You're approved. Welcome to Linkloom!",
+          text: `Brands join Linkloom on ${BRANDS_LIVE_DAY}. Your profile will be ready for them to find, and their collabs will show up right here on Home.`,
+          cta: "Polish your profile",
+          href: "#profile",
+        };
+  if (seen(k.live)) return null;
+  const sawSoon = seen(k.soon);
+  return {
+    welcome: true,
+    key: k.live,
+    ic: "check",
+    title: sawSoon ? "Brands are on Linkloom now!" : "You're approved. Welcome to Linkloom!",
+    text: "Brands are posting collabs now. Find one that fits you and send your first bid. It takes about a minute.",
+    cta: "See collabs",
+    href: "#jobs",
+    more: { cta: "Polish your profile", href: "#profile" },
+  };
+}
+
 /* ---------- "Briefs for you": the brief cards, wired by the jobs kit (save, hide, swipe, keys) ----------
    Each paint draws fresh cards (keyed by the paint count) and keeps them until the next one, since the wiring,
    swipe and save stitch change the card nodes directly. */
@@ -458,15 +496,20 @@ function BriefGrid({ lead }) {
     const feat = all.length && all[0].match >= BEST_FIT_MIN ? all[0] : null;
     const rest = all.slice(feat ? 1 : 0, feat ? 3 : 4);
     const anyOpen = K.openJobs().length > 0;
+    const early = !anyOpen && !brandsLive(L.today()); // before brands come onto Linkloom (flags.js)
     if (!feat && !rest.length)
       return (
         <div className="empty home-empty" key={paintN}>
           <img src="/assets/step-04-orbit.svg" width="160" height="117" alt="" />
-          <p className="t-h2">No new matches right now.</p>
+          <p className="t-h2">
+            {early ? `Brands join Linkloom on ${BRANDS_LIVE_DAY}.` : "No new matches right now."}
+          </p>
           <p className="muted">
             {anyOpen
               ? "You have bid on or hidden every collab that fits. New ones arrive most days."
-              : "New collabs arrive most days. The ones that fit you will show up here."}
+              : early
+                ? "Their collabs will show up right here. Make sure your profile is ready for them."
+                : "New collabs arrive most days. The ones that fit you will show up here."}
           </p>
           {anyOpen ? (
             <Lq as="a" className={lead ? "lq-p" : "lq-s"} href="#jobs">
@@ -560,7 +603,7 @@ function HomeScreen() {
   const K = L.jobkit,
     s = K.ensure(),
     now = L.today(); // the app clock, same one the top bar shows
-  const [cheer, setCheer] = useState(() => bestMoment(s));
+  const [cheer, setCheer] = useState(() => bestMoment(s) || welcomeFor(s, now));
   const root = useRef(null);
   const readyEl = useRef(null);
   const first = s.me.name.split(/\s+/)[0];
@@ -691,14 +734,20 @@ function HomeScreen() {
     : objs.length
       ? `${WORDS[Math.min(objs.length, 5)]} ${objs.length === 1 ? "needs" : "need"} you today.`
       : cheer
-        ? "Good news since your last visit."
-        : working.length
-          ? `${working.length === 1 ? "Your deal is" : `${working.length} deals are`} in progress. Find the next collab while you work.`
-          : !profileGaps(s).length && s.kyc.status === "verified"
-            ? "Nothing needs you right now. A good day to find a new collab."
-            : myBids.length
-              ? "Here are the collabs that fit you best."
-              : "Find a collab that fits you and send your first bid.";
+        ? cheer.welcome
+          ? brandsLive(now)
+            ? "Brands are on Linkloom. Find a collab that fits you."
+            : "Good news: your account is approved."
+          : "Good news since your last visit."
+        : !working.length && !K.openJobs().length && !brandsLive(now)
+          ? `Your account is approved. Brands join Linkloom on ${BRANDS_LIVE_DAY}.`
+          : working.length
+            ? `${working.length === 1 ? "Your deal is" : `${working.length} deals are`} in progress. Find the next collab while you work.`
+            : !profileGaps(s).length && s.kyc.status === "verified"
+              ? "Nothing needs you right now. A good day to find a new collab."
+              : myBids.length
+                ? "Here are the collabs that fit you best."
+                : "Find a collab that fits you and send your first bid.";
   const lead = !primaryUsed; // nothing above needs you, so the top brief's Bid is the one primary button
 
   /* Your bids: the latest three that are still in play */
@@ -743,13 +792,16 @@ function HomeScreen() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dismiss = () => {
-    cheerDone = true;
+    if (cheer.welcome)
+      firstTime(cheer.key); // closed for good on this account and device
+    else cheerDone = true;
     flushSync(() => setCheer(null));
     const h = root.current.querySelector(".home-greet");
     h.setAttribute("tabindex", "-1");
     h.focus({ preventScroll: true });
   };
   const cheerGo = e => {
+    if (cheer.welcome) return; // the welcome stays until it is closed
     cheerDone = true;
     if (cheer.kyc) {
       e.preventDefault();
@@ -769,7 +821,10 @@ function HomeScreen() {
       </header>
 
       {cheer ? (
-        <section className="ll-cheer home-cheer" aria-labelledby="homeCheerH">
+        <section
+          className={`ll-cheer home-cheer${cheer.more ? " has-more" : ""}`}
+          aria-labelledby="homeCheerH"
+        >
           <span className="ll-cheer-ic" aria-hidden="true">
             <Icon n={cheer.ic} />
           </span>
@@ -787,6 +842,11 @@ function HomeScreen() {
               {cheer.cta}
             </Lq>
           )}
+          {cheer.more ? (
+            <Lq as="a" className="lq-s" href={cheer.more.href}>
+              {cheer.more.cta}
+            </Lq>
+          ) : null}
           <button className="ll-cheer-x" type="button" data-cheer-x="" aria-label="Dismiss" onClick={dismiss}>
             <Icon n="close" />
           </button>

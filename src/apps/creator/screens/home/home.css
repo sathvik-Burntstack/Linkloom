@@ -728,6 +728,21 @@
     margin-left: auto;
   }
 }
+/* two buttons (the welcome after launch): they fill the second row, so the dismiss sits in the card's top corner
+   instead of taking a row of its own */
+@media (max-width: 720px) {
+  .home-cheer.has-more {
+    position: relative;
+  }
+  .home-cheer.has-more .ll-cheer-t {
+    padding-right: 28px;
+  }
+  .home-cheer.has-more .ll-cheer-x {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+}
 
 /* before approval: the way in (profile, ID check, approval, collabs) in place of the collab panels */
 .home-way {
