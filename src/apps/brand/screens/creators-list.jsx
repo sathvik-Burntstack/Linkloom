@@ -880,27 +880,41 @@ function AllCreators() {
           </div>
           <div className="empty creators-empty" hidden={!empty}>
             <img src="/assets/step-04-orbit.svg" width="160" height="117" alt="" />
-            <p className="t-h2">No creators match all of that.</p>
-            <p className="muted" data-suggest="" data-guest-ok="">
-              {best && best.n ? (
-                <>
-                  Removing <b>{best.a.label}</b> brings back {best.n} {best.n === 1 ? "creator" : "creators"}.{" "}
-                  <button
-                    className="btn-q"
-                    type="button"
-                    data-off={best.a.k}
-                    onClick={() => removeChip(best.a.k)}
-                  >
-                    Remove it
-                  </button>
-                </>
-              ) : (
-                "Remove a filter or two. Price and availability narrow the list fastest."
-              )}
-            </p>
-            <Lq className="lq-p" data-clear="" onClick={clear}>
-              Clear all filters
-            </Lq>
+            {!act.length && hiddenCount && !ui.showHidden ? (
+              /* no filters on: the list is empty only because the brand hid every creator in it */
+              <>
+                <p className="t-h2">You've hidden every creator here.</p>
+                <p className="muted">Hidden creators stay out of your list until you show them again.</p>
+                <Lq className="lq-p" data-showhidden-empty="" onClick={() => set("showHidden", true)}>
+                  Show hidden creators
+                </Lq>
+              </>
+            ) : (
+              <>
+                <p className="t-h2">No creators match all of that.</p>
+                <p className="muted" data-suggest="" data-guest-ok="">
+                  {best && best.n ? (
+                    <>
+                      Removing <b>{best.a.label}</b> brings back {best.n}{" "}
+                      {best.n === 1 ? "creator" : "creators"}.{" "}
+                      <button
+                        className="btn-q"
+                        type="button"
+                        data-off={best.a.k}
+                        onClick={() => removeChip(best.a.k)}
+                      >
+                        Remove it
+                      </button>
+                    </>
+                  ) : (
+                    "Remove a filter or two. Price and availability narrow the list fastest."
+                  )}
+                </p>
+                <Lq className="lq-p" data-clear="" onClick={clear}>
+                  Clear all filters
+                </Lq>
+              </>
+            )}
           </div>
           <p className="creators-hidden-line" aria-live="polite">
             {nt === "back" ? (

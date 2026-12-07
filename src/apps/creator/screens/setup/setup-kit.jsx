@@ -512,10 +512,14 @@ export function PhotoPicker({ src = null, crop = null, initials = "", onChange, 
     layout();
     onChange && onChange();
   };
+  /* `keep`: the photo already on the profile. It was accepted when it was added, so it's never checked again: a small
+     one (a Google picture is 96 px) or one that won't load here used to count as "no photo" and blocked every save
+     in Edit profile. It stays as it is until the creator picks a new one, which is checked. */
   const load = (url, keep) => {
     const im = new Image();
+    if (keep) st.current.kept = url;
     im.onload = () => {
-      if (Math.min(im.naturalWidth, im.naturalHeight) < PH_MIN)
+      if (!keep && Math.min(im.naturalWidth, im.naturalHeight) < PH_MIN)
         return setErr(
           `That photo is only ${im.naturalWidth} × ${im.naturalHeight} px. Use one at least ${PH_MIN} px wide.`,
         );
@@ -535,7 +539,14 @@ export function PhotoPicker({ src = null, crop = null, initials = "", onChange, 
       setZoom(o.zoom);
       setHas(true);
     };
-    im.onerror = () => setErr("We couldn't open that photo. Try another JPG or PNG.");
+    im.onerror = () => {
+      if (keep) {
+        if (img.current) img.current.src = url;
+        setHas(true); // shown as the browser can; saved as it is
+        return;
+      }
+      setErr("We couldn't open that photo. Try another JPG or PNG.");
+    };
     im.src = url;
   };
   useLayoutEffect(() => {
@@ -549,11 +560,13 @@ export function PhotoPicker({ src = null, crop = null, initials = "", onChange, 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (api)
     api.current = {
-      has: () => !!st.current.img,
+      has: () => !!st.current.img || !!st.current.kept,
       state: () =>
         st.current.img
           ? { src: img.current.src, zoom: st.current.zoom, cx: st.current.cx, cy: st.current.cy }
-          : null,
+          : st.current.kept
+            ? { src: st.current.kept, zoom: 1, cx: 0.5, cy: 0.5 }
+            : null,
       exportURL() {
         const o = st.current;
         if (!o.img) return null;
@@ -658,6 +671,7 @@ export function PhotoPicker({ src = null, crop = null, initials = "", onChange, 
             hidden={!has}
             onClick={() => {
               st.current.img = null;
+              st.current.kept = null;
               img.current.removeAttribute("src");
               setErr("");
               setHas(false);
