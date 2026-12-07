@@ -141,7 +141,11 @@ export function mapCreator(c) {
     city: city || "India",
     state,
     country: "India",
-    gender: String(c.gender || ""),
+    /* the API's gender code (creator live GENDER_CODE) as the label the filter uses */
+    gender:
+      { female: "Woman", male: "Man", non_binary: "Non-binary", other: "Another identity" }[
+        String(c.gender || "")
+      ] || (String(c.gender || "") === "prefer_not_to_say" ? "" : String(c.gender || "")),
     age: Number(c.age) || "",
     languages: (Array.isArray(c.languages) ? c.languages : [])
       .filter(language => typeof language === "string" && language.trim())
@@ -576,21 +580,23 @@ function mapMe(b, u, x = {}) {
   return {
     ...prev,
     brand: String(b.name || b.brandName || prev.brand || "Your brand"),
-    name: String(u.fullName || prev.name || ""),
+    name: String(u.fullName || x.contactName || prev.name || ""),
+    role: String(b.contactRole || x.contactRole || prev.role || ""),
     email: String(u.email || prev.email || ""),
     /* required mobile number: the account's, else the brand profile's, else the copy kept on this device */
     mobile: tenDigits(u.phone || b.phone || b.mobile || b.contactPhone || x.phone),
-    logo: b.logoUrl || null,
+    /* the server's logo, else the one uploaded from this device (TODO(backend): keep logoUrl on /v1/brands/me/) */
+    logo: b.logoUrl || x.logo || null,
     website: String(b.website || ""),
     industry: String(b.industry || ""),
-    city: city || prev.city || "",
-    state: state || GST_STATE[String(b.stateCode || "")] || prev.state || "",
-    about: String(b.about || b.description || prev.about || ""),
+    city: city || x.city || prev.city || "",
+    state: state || x.state || GST_STATE[String(b.stateCode || "")] || prev.state || "",
+    about: String(b.about || b.description || x.about || prev.about || ""),
     billing: {
       legal: String(b.legalName || ""),
       gstin: String(b.gstin || ""),
       address: addressText(b.billingAddress),
-      email: String(b.billingEmail || u.email || ""),
+      email: String(b.billingEmail || x.billingEmail || u.email || ""),
     },
   };
 }
@@ -1157,10 +1163,45 @@ export const brandApi = {
     ex().set({ phone });
     const key = ["phone", "mobile", "contactPhone"].find(k => brandKeys.has(k));
     if (key && phone) body[key] = "+91" + phone;
+    /* Edit profile also has About, city and state, the contact person and role and the invoice email. They used to be
+       dropped on the next reload. Each is sent when GET /v1/brands/me/ has a place for it, and a copy stays on this
+       device so a reload never loses it.
+       TODO(backend): store about, location ("City, State"), contactName, contactRole and billingEmail on /v1/brands/me/. */
+    const loc = [me.city, me.state]
+      .map(v => String(v || "").trim())
+      .filter(Boolean)
+      .join(", ");
+    ex().set({
+      about: String(me.about || "").trim(),
+      city: String(me.city || "").trim(),
+      state: String(me.state || "").trim(),
+      contactName: String(me.name || "").trim(),
+      contactRole: String(me.role || "").trim(),
+      billingEmail: String(me.billing?.email || "").trim(),
+    });
+    const put = (keys, v) => {
+      const k = keys.find(n => brandKeys.has(n));
+      if (k) body[k] = v;
+    };
+    put(["about", "description"], String(me.about || "").trim());
+    put(["location"], loc);
+    put(["contactName"], String(me.name || "").trim());
+    put(["contactRole"], String(me.role || "").trim());
+    put(["billingEmail"], String(me.billing?.email || "").trim());
+    if (!me.logo) {
+      ex().set({ logo: "" });
+      put(["logoUrl"], "");
+    }
     await api("/v1/brands/me/", { method: "PATCH", body });
   },
   async uploadLogo(file) {
-    return (await uploadFile("brand_logo", file)).url;
+    const url = (await uploadFile("brand_logo", file)).url;
+    /* the upload alone may not attach the logo to the brand: send its address too, and keep a copy on this device */
+    if (url) {
+      ex().set({ logo: url });
+      if (brandKeys.has("logoUrl")) await api("/v1/brands/me/", { method: "PATCH", body: { logoUrl: url } });
+    }
+    return url;
   },
 
   /* KYC */

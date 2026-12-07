@@ -279,11 +279,14 @@ function AllCreators() {
     /* a filter set behind "More filters" (kept from the last visit) opens it, so nothing active is out of sight */
     ui.more = !!(ui.more || actives(ui).some(a => isMore(a.k)));
   }
-  const uniq = values => [...new Set(values.filter(value => typeof value === "string" && value.trim()))].sort();
+  const uniq = values =>
+    [...new Set(values.filter(value => typeof value === "string" && value.trim()))].sort();
   const cats = uniq(all.flatMap(c => c.categories)),
     langs = [
       ...FIRST_LANGUAGES,
-      ...uniq([...CREATOR_LANGUAGES, ...all.flatMap(c => c.languages)]).filter(l => !FIRST_LANGUAGES.includes(l)),
+      ...uniq([...CREATOR_LANGUAGES, ...all.flatMap(c => c.languages)]).filter(
+        l => !FIRST_LANGUAGES.includes(l),
+      ),
     ],
     countries = uniq(["India", ...all.map(c => c.country)]);
 
@@ -323,34 +326,56 @@ function AllCreators() {
   };
   const toggleIn = (k, v) => set(k, ui[k].includes(v) ? ui[k].filter(x => x !== v) : [...ui[k], v]);
   const hide = id => {
-    if (!ui.hidden.includes(id)) ui.hidden.push(id);
+    if (ui.hidden.includes(id)) return; // already hidden: its button reads Unhide
+    ui.hidden.push(id);
     apply(true, { undo: id });
+  };
+  /* Unhide on a hidden card (shown with "Show"): back to a normal card, and off the hidden list for good */
+  const unhide = id => {
+    ui.hidden = ui.hidden.filter(x => x !== id);
+    if (!ui.hidden.length) ui.showHidden = false;
+    apply(true, "back");
   };
 
   useLayoutEffect(() => {
     first.current = false;
     const list = listEl.current;
     cards.current = new Map(L.$$(".creators-card", list).map(k => [k.dataset.id, k]));
-    const wired = K().wire(list, { onHide: hide, onFav: () => redraw(x => x + 1) });
+    const wired = K().wire(list, { onHide: hide, onUnhide: unhide, onFav: () => redraw(x => x + 1) });
     placeCards(false);
     K().persist();
     K().mo("stagger", L.$$(".creators-card:not([hidden])", list));
+    /* computers: only the cards scroll, in their own pane under the title, search and filters (creators.css). The pane
+       is as tall as the window from where the layout starts, so that start is measured here, again when it moves. */
+    const res = root.current.querySelector(".creators-results"),
+      lay = root.current.querySelector(".creators-layout");
+    const pane = () => matchMedia("(min-width: 901px)").matches;
+    const fit = () => {
+      const top = Math.round(lay.getBoundingClientRect().top + window.scrollY);
+      root.current && root.current.style.setProperty("--cr-top", top + "px");
+    };
+    fit();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    if (ro) L.$$(".creators-head, .creators-tabs", root.current).forEach(el => ro.observe(el));
+    addEventListener("resize", fit);
     if (ui.scrollY && ui.back) {
       const y = ui.scrollY,
         back = ui.back;
       ui.back = null;
       requestAnimationFrame(() =>
         setTimeout(() => {
-          window.scrollTo({ top: y, behavior: "auto" });
+          if (pane()) res.scrollTop = y;
+          else window.scrollTo({ top: y, behavior: "auto" });
           const a = list.querySelector(`.creators-card[data-id="${back}"] .creators-card-link`);
           a && a.focus({ preventScroll: true });
         }, 30),
       );
     }
     const onScroll = () => {
-      ui.scrollY = window.scrollY;
+      ui.scrollY = pane() ? res.scrollTop : window.scrollY;
     };
     addEventListener("scroll", onScroll, { passive: true });
+    res.addEventListener("scroll", onScroll, { passive: true });
     /* remember which card opened a profile, so Back lands on it */
     const onOpen = e => {
       const a = e.target.closest(".creators-card-link");
@@ -366,6 +391,9 @@ function AllCreators() {
       clearTimeout(t.q);
       clearTimeout(t.p);
       removeEventListener("scroll", onScroll);
+      res.removeEventListener("scroll", onScroll);
+      removeEventListener("resize", fit);
+      ro && ro.disconnect();
       list.removeEventListener("click", onOpen, true);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -819,7 +847,13 @@ function AllCreators() {
               </select>
             </div>
           </div>
-          <div className="creators-active" id="crActive" data-guest-ok="" aria-label="Active filters" hidden={!act.length}>
+          <div
+            className="creators-active"
+            id="crActive"
+            data-guest-ok=""
+            aria-label="Active filters"
+            hidden={!act.length}
+          >
             {act.length ? (
               <>
                 {act.map(a => (

@@ -263,6 +263,13 @@ export function CreatorCard({ c, ctx, hide, platform, content }) {
             <Icon n="close" />
           </button>
         )}
+        {/* shown in place of ✕ while the creator is hidden (creators.css .is-hidden-c) */}
+        {hide === false ? null : (
+          <Lq className="lq-s lq-sm creators-unhide" aria-label={`Unhide: ${c.name}`}>
+            <Icon n="eye" className="ic" />
+            Unhide
+          </Lq>
+        )}
       </div>
     </article>
   );

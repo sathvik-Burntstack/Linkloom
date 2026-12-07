@@ -3,6 +3,7 @@
    Owner: Builder B. View state lives in LLD_DATA.ui.creators (and a sessionStorage copy, in try/catch).
    Classes are .creators-*; styles in creators.css. */
 import { rateList as listRates, lowestRate, hasRates, RATE_ON_REQUEST } from "./creator-rates";
+import { storedUser } from "@/shared/api/client";
 
 (() => {
   const L = window.LLD,
@@ -52,6 +53,15 @@ import { rateList as listRates, lowestRate, hasRates, RATE_ON_REQUEST } from "./
     more: false,
   };
   const SS_KEY = "ll.b.creatorsUI";
+  /* Hidden creators last beyond the tab (they were in sessionStorage only, so they came back in every new tab): kept
+     per account on this device, read once the account is known (not at load, when the stored user may be stale).
+     TODO(backend): a hidden-creators list on the brand (e.g. GET/PUT /v1/brands/me/hidden-creators/) so it follows
+     the brand to other devices. */
+  const hiddenKey = () => {
+    const u = storedUser();
+    return `ll-b-hidden-creators-${(u && u.id) || "guest"}`;
+  };
+  const hiddenRead = new WeakMap(); // view state object -> the key its hidden list was read from
   function ensure() {
     const s = S();
     s.ui = s.ui || {};
@@ -64,6 +74,14 @@ import { rateList as listRates, lowestRate, hasRates, RATE_ON_REQUEST } from "./
     ["cats", "content", "hidden"].forEach(k => {
       if (!Array.isArray(u[k])) u[k] = [];
     });
+    const hk = hiddenKey();
+    if (hiddenRead.get(u) !== hk) {
+      hiddenRead.set(u, hk);
+      try {
+        const raw = localStorage.getItem(hk);
+        if (raw) u.hidden = JSON.parse(raw).filter(x => typeof x === "string");
+      } catch (e) {}
+    }
     return s;
   }
   ensure();
@@ -75,6 +93,7 @@ import { rateList as listRates, lowestRate, hasRates, RATE_ON_REQUEST } from "./
     try {
       const { scrollY, ...keep } = S().ui.creators;
       sessionStorage.setItem(SS_KEY, JSON.stringify(keep));
+      localStorage.setItem(hiddenKey(), JSON.stringify(keep.hidden || []));
     } catch (e) {}
   };
 
@@ -234,7 +253,7 @@ import { rateList as listRates, lowestRate, hasRates, RATE_ON_REQUEST } from "./
   }
 
   /* wire every card inside root: buttons, swipe (right = save, left = hide), press, keys S / C / H */
-  function wire(root, { onHide, onFav } = {}) {
+  function wire(root, { onHide, onUnhide, onFav } = {}) {
     const detach = [];
     const onClick = e => {
       const k = e.target.closest(".creators-card");
@@ -252,6 +271,9 @@ import { rateList as listRates, lowestRate, hasRates, RATE_ON_REQUEST } from "./
           addToCart(id, e.target.closest("[data-cart]"));
           syncCard(root, id);
         }
+      } else if (e.target.closest(".creators-unhide")) {
+        e.preventDefault();
+        onUnhide && onUnhide(id, k);
       } else if (e.target.closest(".creators-hide")) {
         e.preventDefault();
         onHide && onHide(id, k);

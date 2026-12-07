@@ -224,8 +224,18 @@
 .creators-fav[aria-pressed="true"] svg path {
   fill: currentColor;
 }
-.creators-card.is-hidden-c {
-  opacity: 0.6;
+/* a hidden creator (shown with "Show"): faded, except the actions row, where Unhide takes the place of ✕ */
+.creators-card.is-hidden-c > :not(.creators-acts) {
+  opacity: 0.55;
+}
+.creators-unhide {
+  display: none;
+}
+.creators-card.is-hidden-c .creators-unhide {
+  display: inline-flex;
+}
+.creators-card.is-hidden-c .creators-hide {
+  display: none;
 }
 
 /* ---------- head, tabs ---------- */
@@ -558,6 +568,39 @@
   gap: 24px;
 }
 
+/* computers: the page stays put (title, search, filters) and only the creator cards scroll, in their own pane. --cr-top
+   is where the layout starts (creators-list.jsx measures it). The filters scroll on their own when they are taller
+   than the window. Phones keep the normal page scroll: their filters open as a sheet. */
+@media (min-width: 901px) {
+  .view:has(.creators-layout) {
+    padding-bottom: 24px;
+  }
+  .creators-layout {
+    height: calc(100dvh - var(--cr-top, 260px) - 24px);
+    min-height: 480px;
+  }
+  .creators-filters,
+  .creators-results {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* room inside the pane for the cards' shadows and focus rings, which the scroll box would otherwise cut off */
+  .creators-results {
+    height: 100%;
+    padding: 0 8px 24px;
+    margin-inline: -8px;
+    scrollbar-gutter: stable;
+  }
+  /* the count, sort and active filters stay at the top of the pane */
+  .creators-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-block: 4px 12px;
+    background: var(--ll-paper);
+  }
+}
 @media (max-width: 1280px) {
   .creators-list--3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
