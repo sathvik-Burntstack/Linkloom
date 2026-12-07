@@ -55,8 +55,8 @@ import { storedUser } from "@/shared/api/client";
   const SS_KEY = "ll.b.creatorsUI";
   /* Hidden creators last beyond the tab (they were in sessionStorage only, so they came back in every new tab): kept
      per account on this device, read once the account is known (not at load, when the stored user may be stale).
-     TODO(backend): a hidden-creators list on the brand (e.g. GET/PUT /v1/brands/me/hidden-creators/) so it follows
-     the brand to other devices. */
+     The account's list on the server (GET/PUT /v1/brands/me/hidden-creators/, live.js) is merged into this copy at
+     sign-in and every change is sent back, so it follows the brand to other devices. */
   const hiddenKey = () => {
     const u = storedUser();
     return `ll-b-hidden-creators-${(u && u.id) || "guest"}`;
@@ -95,6 +95,8 @@ import { storedUser } from "@/shared/api/client";
       sessionStorage.setItem(SS_KEY, JSON.stringify(keep));
       localStorage.setItem(hiddenKey(), JSON.stringify(keep.hidden || []));
     } catch (e) {}
+    /* and to the brand's account, so the list follows it to other devices (live.js saveHidden) */
+    if (L.live && L.live.saveHidden) L.live.saveHidden(S().ui.creators.hidden || []);
   };
 
   /* ---------- lookups and numbers ---------- */
