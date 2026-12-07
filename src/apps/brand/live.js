@@ -32,6 +32,8 @@ import {
   usageRightsFor,
   usageText,
   isSuspended,
+  copiesToSend,
+  patchWhatFits,
 } from "@/shared/live";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the brand screens are still untyped (@ts-nocheck)
@@ -574,6 +576,32 @@ const tenDigits = v => {
 /* the keys GET /v1/brands/me/ returns: a field is sent back only when the server has a place for it */
 let brandKeys = new Set();
 
+/* What this device kept while the server had no field for it (About, city and state, contact name and role, invoice
+   email, logo, mobile) goes up once the server has the field and it's still empty there, so no brand has to save
+   the profile again. Once a visit, in the background. */
+let copiesSent = false;
+async function sendDeviceCopies(bme, x, user) {
+  if (copiesSent) return;
+  copiesSent = true;
+  const phone = tenDigits(x.phone);
+  const body = copiesToSend(bme, [
+    [["about", "description"], String(x.about || "").trim()],
+    [
+      "location",
+      [x.city, x.state]
+        .map(v => String(v || "").trim())
+        .filter(Boolean)
+        .join(", "),
+    ],
+    ["contactName", String(x.contactName || "").trim()],
+    ["contactRole", String(x.contactRole || "").trim()],
+    ["billingEmail", String(x.billingEmail || "").trim()],
+    ["logoUrl", /^https?:/i.test(x.logo || "") ? x.logo : ""],
+    [["phone", "mobile", "contactPhone"], phone && !(user && user.phone) ? "+91" + phone : ""],
+  ]);
+  if (Object.keys(body).length) await patchWhatFits("/v1/brands/me/", body);
+}
+
 function mapMe(b, u, x = {}) {
   const prev = S().me;
   const [city, state] = splitLocation(b.location || b.city);
@@ -793,6 +821,7 @@ export async function loadBrand() {
   }, "live-loaded");
   favListId = favList.id;
   if (errors.length) console.warn("Some sections could not load:", errors.join(", "));
+  void sendDeviceCopies(bme, x, user);
   startLive();
   wireLive();
   return user;

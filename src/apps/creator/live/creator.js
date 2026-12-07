@@ -28,6 +28,8 @@ import {
   toneOf,
   usageText,
   isSuspended,
+  copiesToSend,
+  patchWhatFits,
 } from "../../../shared/live";
 import { BRANDS_LIVE_DAY, CREATOR_KYC, KYC_AFTER_ACCEPT, brandsLive, kycOwedFor } from "../flags"; // not core/kyc-gate: that imports the store (cycle)
 
@@ -695,6 +697,34 @@ function dropRetiredExtras(cme) {
 }
 
 /** Reads the profile back from the server, so the screen shows exactly what brands see. */
+/* What this device kept while the server had no field for it (date of birth, gender, Selected work, UPI ID, mobile)
+   goes up once the server has the field and it's still empty there, so nobody has to save their profile again for
+   the Super admin and brands to see it. Once a visit, in the background. */
+let copiesSent = false;
+async function sendDeviceCopies(cme, x, user) {
+  if (copiesSent) return;
+  copiesSent = true;
+  const phone = tenDigits(x.phone);
+  const body = copiesToSend(cme, [
+    [["dateOfBirth", "dob"], x.dob || ""],
+    ["gender", GENDER_CODE[x.gender] || ""],
+    ["portfolio", portfolioOut(x.portfolio)],
+    ["upiId", String(x.upiId || "").trim()],
+    ["phone", phone && !(user && user.phone) ? "+91" + phone : ""],
+  ]);
+  if (!Object.keys(body).length) return;
+  const saved = await patchWhatFits("/v1/creators/me/", body);
+  if (saved.length) await refreshProfile().catch(() => undefined);
+}
+
+/** Selected work as the API takes it. */
+const portfolioOut = list =>
+  (Array.isArray(list) ? list : []).map(w => ({
+    title: String(w.title || ""),
+    url: /^https?:/i.test(w.url) ? w.url : "https://" + w.url,
+    platform: w.platform || "web",
+  }));
+
 async function refreshProfile() {
   const cme = await api("/v1/creators/me/");
   serverKeys = new Set(Object.keys(cme || {}));
@@ -785,6 +815,7 @@ export async function loadCreator(st) {
   }, "live-loaded");
   if (errors.length) console.warn("Some sections could not load:", errors.join(", "));
   void loadStartPrice();
+  void sendDeviceCopies(cme, x, user);
   startLive();
   wireLive();
   return user;
@@ -1157,12 +1188,7 @@ export const creatorApi = {
     const named = (...names) => names.find(n => serverKeys.has(n)) || names[0];
     if (xs.dob !== undefined) wanted[named("dateOfBirth", "dob")] = xs.dob || null;
     if (xs.gender !== undefined) wanted.gender = GENDER_CODE[xs.gender] || "";
-    if (xs.portfolio !== undefined)
-      wanted.portfolio = (xs.portfolio || []).map(w => ({
-        title: String(w.title || ""),
-        url: /^https?:/i.test(w.url) ? w.url : "https://" + w.url,
-        platform: w.platform || "web",
-      }));
+    if (xs.portfolio !== undefined) wanted.portfolio = portfolioOut(xs.portfolio);
     if (p.platforms) {
       /* a blank or zero number is sent as null ("not shared"), never as 0 */
       const count = n => {

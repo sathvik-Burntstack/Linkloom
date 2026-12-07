@@ -1,5 +1,5 @@
 /* Helpers both dashboards use to turn backend rows into the shapes the screens were designed around. */
-import { paise } from "@/shared/api/client";
+import { api, ApiError, paise } from "@/shared/api/client";
 
 /** A stable chip colour for a name, so the same brand always gets the same colour. */
 export function toneOf(key) {
@@ -181,6 +181,37 @@ export function extras(scope, userId) {
       }
     },
   };
+}
+
+/** Device copies the server can now keep. `row` is what GET returned for the profile; `fields` maps a server key (or
+    a list of alternative names) to the value this device holds. A field is picked only when the server returns that
+    key, its value there is still empty, and the device has one: so it runs once in effect, and never overwrites what
+    the server holds. */
+export function copiesToSend(row, fields) {
+  const empty = v => v == null || v === "" || (Array.isArray(v) && !v.length);
+  const body = {};
+  for (const [names, value] of fields) {
+    const k = [].concat(names).find(n => row && n in row);
+    if (k && empty(row[k]) && !empty(value)) body[k] = value;
+  }
+  return body;
+}
+
+/** PATCHes `body` to `path`. If the server refuses some fields (a 400 that names them), sends the rest once more.
+    Never throws: this is background work. Returns the keys that were saved. */
+export async function patchWhatFits(path, body) {
+  let keys = Object.keys(body);
+  for (let tries = 0; keys.length && tries < 2; tries++) {
+    try {
+      await api(path, { method: "PATCH", body: Object.fromEntries(keys.map(k => [k, body[k]])) });
+      return keys;
+    } catch (e) {
+      const named = e instanceof ApiError && e.status === 400 ? keys.filter(k => e.field(k)) : [];
+      if (!named.length) return [];
+      keys = keys.filter(k => !named.includes(k));
+    }
+  }
+  return [];
 }
 
 /** Runs loaders side by side; a failing one returns its fallback and is reported, the rest still load. */
