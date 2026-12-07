@@ -53,6 +53,13 @@ const todayISO = () => {
   const t = LLD.today();
   return new Date(t.getTime() + 5.5 * 36e5).toISOString().slice(0, 10);
 }; // IST date
+/* The latest date of birth the calendar offers: 13 years back. The year grid starts there, so most creators see their
+   year on the first page instead of a page of years nobody old enough was born in. 13 to 17 still get the
+   "18 or older" message below. */
+const dobMaxISO = () => {
+  const [y, m, d] = todayISO().split("-");
+  return `${+y - 13}-${m}-${m === "02" && d === "29" ? "28" : d}`;
+};
 const press = el => {
   try {
     LLD.motion.press(el);
@@ -337,7 +344,7 @@ function StepYou({ sess, E, redraw, signOut }) {
           id="setup-dob"
           type="date"
           min="1920-01-01"
-          max={todayISO()}
+          max={dobMaxISO()}
           defaultValue={D.dob}
           aria-describedby="setup-dob-h setup-dob-e"
           aria-invalid={E.inv("dob")}

@@ -218,6 +218,8 @@ export function initSession() {
 
   store.on(why => {
     if (why === "chat-live" && here() === "#messages") LLD.route();
+    /* approved (or not) while Home is open: draw it again, so the steps give way to the collabs and the welcome */
+    if (why === "kyc-live" && here() === "#home") LLD.route();
   });
 
   /* Signing out anywhere (profile, setup) ends the server session too, then hands over to the shared page. */

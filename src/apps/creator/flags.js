@@ -22,5 +22,6 @@ export const kycOwedFor = () => false;
    itself. Move both lines together if the launch moves. */
 export const BRANDS_LIVE_AT = "2026-12-15T00:00:00+05:30"; // midnight IST
 export const BRANDS_LIVE_DAY = "15 December";
-/** True once brands are on Linkloom. Pass the app clock (core/clock today()). */
-export const brandsLive = now => +now >= Date.parse(BRANDS_LIVE_AT);
+/** True once brands are on Linkloom. Pass the app clock (core/clock today()). Always true in the parity build, whose
+    pinned clock (4 Nov 2026) would otherwise show launch wording the prototype it is compared with never had. */
+export const brandsLive = now => !!import.meta.env.VITE_TEST_HOOKS || +now >= Date.parse(BRANDS_LIVE_AT);

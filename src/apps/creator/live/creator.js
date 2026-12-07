@@ -29,7 +29,7 @@ import {
   usageText,
   isSuspended,
 } from "../../../shared/live";
-import { CREATOR_KYC, KYC_AFTER_ACCEPT, kycOwedFor } from "../flags"; // not core/kyc-gate: that imports the store (cycle)
+import { BRANDS_LIVE_DAY, CREATOR_KYC, KYC_AFTER_ACCEPT, brandsLive, kycOwedFor } from "../flags"; // not core/kyc-gate: that imports the store (cycle)
 
 /* ---------- backend rows (only the fields the app reads) ---------- */
 
@@ -448,8 +448,12 @@ export function mapNotification(n) {
     (data.orderId ? "#work-" + data.orderId : data.campaignId ? "#job-" + data.campaignId : "#home");
   let text = String(n.title || n.text || n.body || "Update");
   if (!CREATOR_KYC && type === "kyc_verified") {
-    text = "You're approved. Collabs are open now.";
-    go = "#jobs";
+    /* before brands come onto Linkloom (flags.js) there are no collabs yet: say when, and open Home's welcome */
+    const live = brandsLive(new Date());
+    text = live
+      ? "You're approved. Collabs are open now."
+      : `You're approved. Brands join Linkloom on ${BRANDS_LIVE_DAY}.`;
+    go = live ? "#jobs" : "#home";
   } else if (!CREATOR_KYC && type === "kyc_rejected") {
     text = "Your account isn't approved yet. Write to support@linkloom.in and our team will help.";
     go = "#home";
@@ -591,7 +595,7 @@ function mapMe(c, user, x, prev) {
     city,
     region,
     dob: String(c.dob || c.dateOfBirth || x.dob || ""),
-    gender: String(c.gender || x.gender || ""),
+    gender: genderLabel(c.gender) || String(x.gender || ""),
     languages: Array.isArray(c.languages) ? c.languages : [],
     categories: Array.isArray(c.categories) ? c.categories : prev.categories,
     bio: String(c.bio ?? prev.bio),
@@ -651,6 +655,20 @@ let serverKeys = new Set();
 /** Fields the server refused on PATCH this visit (unknown or read-only), so they are not sent again. */
 const refused = new Set();
 const ex = () => extras("creator", userId || "anon");
+
+/* Gender as the API keeps it: a fixed code, so the Super admin and the brands' filter get clean values. Setup and Edit
+   profile show the labels (setup-kit GENDERS). */
+export const GENDER_CODE = {
+  Woman: "female",
+  Man: "male",
+  "Non-binary": "non_binary",
+  "Another identity": "other",
+  "Prefer not to say": "prefer_not_to_say",
+};
+const genderLabel = v => {
+  const s = String(v || "");
+  return Object.keys(GENDER_CODE).find(k => GENDER_CODE[k] === s || k === s) || "";
+};
 
 /** Device copies of profile fields brands see, written by earlier builds (C6). They are never shown any more; a copy is
     removed only once the server holds that field, so nothing is lost while the backend has no field for it.
@@ -1131,6 +1149,20 @@ export const creatorApi = {
     if (p.languages !== undefined) wanted.languages = p.languages;
     if (p.upiId !== undefined) wanted.upiId = String(p.upiId || "").trim();
     if (phone !== undefined) wanted.phone = phone ? "+91" + phone : "";
+    /* Date of birth (private: only the 18+ check and the age brands filter by), gender and Selected work used to stay
+       on this device only, so nobody else ever saw them. Sent now whenever the server has a place for them.
+       TODO(backend): dateOfBirth (YYYY-MM-DD, private), gender (code, see GENDER_CODE) and portfolio
+       ([{ title, url, platform }]) on /v1/creators/me/; age and gender on the creator rows brands search. */
+    const xs = p.extras || {};
+    const named = (...names) => names.find(n => serverKeys.has(n)) || names[0];
+    if (xs.dob !== undefined) wanted[named("dateOfBirth", "dob")] = xs.dob || null;
+    if (xs.gender !== undefined) wanted.gender = GENDER_CODE[xs.gender] || "";
+    if (xs.portfolio !== undefined)
+      wanted.portfolio = (xs.portfolio || []).map(w => ({
+        title: String(w.title || ""),
+        url: /^https?:/i.test(w.url) ? w.url : "https://" + w.url,
+        platform: w.platform || "web",
+      }));
     if (p.platforms) {
       /* a blank or zero number is sent as null ("not shared"), never as 0 */
       const count = n => {
@@ -1186,9 +1218,21 @@ export const creatorApi = {
     const words = new Set();
     unsaved.delete("upiId"); // kept on this device until the backend stores it; brands never see it anyway
     unsaved.delete("phone"); // same: private, kept on this device until the backend stores it
+    unsaved.delete("dateOfBirth"); // private too: only the age check and the brands' age filter use it
+    unsaved.delete("dob");
+    if (!wanted.gender) unsaved.delete("gender"); // nothing chosen: nothing lost
+    if (!(wanted.portfolio || []).length) unsaved.delete("portfolio");
     unsaved.forEach(k =>
       words.add(
-        k === "languages" ? "languages" : k === "followerCount" ? "follower numbers" : "platform handles",
+        k === "languages"
+          ? "languages"
+          : k === "followerCount"
+            ? "follower numbers"
+            : k === "gender"
+              ? "gender"
+              : k === "portfolio"
+                ? "Selected work"
+                : "platform handles",
       ),
     );
     return { unsaved: [...words] };

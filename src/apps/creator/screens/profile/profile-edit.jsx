@@ -121,7 +121,8 @@ function EditSheet({ at, close, done }) {
     ...extra,
   });
 
-  const addLink = () => {
+  /* adds the typed title and link to Selected work; false (with the reason under the field) when it can't */
+  const addLink = (refocus = true) => {
     const t = lt.current.value.trim(),
       u = lu.current.value.trim();
     const bad = [];
@@ -131,17 +132,33 @@ function EditSheet({ at, close, done }) {
     if (!bad.length && D.portfolio.some(w => href(w.url).replace(/\/$/, "") === href(u).replace(/\/$/, "")))
       bad.push(["lu", "That link is already in your list."]);
     if (!bad.length && D.portfolio.length >= 8) bad.push(["lu", "Keep it to your best 8."]);
-    if (bad.length) return E.show(bad);
+    if (bad.length) {
+      flushSync(() => E.show(bad));
+      return false;
+    }
     D.portfolio.push({ title: t, url: u.replace(/^https?:\/\//i, ""), platform: platOf(u), format: "" });
     lt.current.value = "";
     lu.current.value = "";
     flushSync(redraw);
-    lt.current.focus();
+    if (refocus) lt.current.focus();
+    return true;
+  };
+  /* Enter in the title or link adds the post (it used to send the whole form and drop what was typed) */
+  const addOnEnter = e => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    addLink();
   };
 
   const submit = e => {
     e.preventDefault();
     E.reset();
+    /* a post typed into Selected work but not added yet is saved with the rest, never dropped without a word */
+    if ((lt.current.value.trim() || lu.current.value.trim()) && !addLink(false)) {
+      const x = box.current.querySelector('[data-pf="lt"].is-err input, [data-pf="lu"].is-err input');
+      x && x.focus();
+      return;
+    }
     const errs = [];
     if (!photo.current || !photo.current.has())
       errs.push(["photo", "Add a profile photo. Brands see it first."]);
@@ -593,6 +610,7 @@ function EditSheet({ at, close, done }) {
               placeholder="30 days with a ceramide moisturiser"
               ref={lt}
               {...inp("lt")}
+              onKeyDown={addOnEnter}
             />
           </Fld>
           <Fld id="lu" label="Link" E={E}>
@@ -603,6 +621,7 @@ function EditSheet({ at, close, done }) {
               placeholder="instagram.com/reel/…"
               ref={lu}
               {...inp("lu")}
+              onKeyDown={addOnEnter}
             />
           </Fld>
           <Lq className="lq-s lq-sm" data-addlink="" onClick={addLink}>
