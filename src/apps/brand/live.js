@@ -596,6 +596,7 @@ async function sendDeviceCopies(bme, x, user) {
     ["contactName", String(x.contactName || "").trim()],
     ["contactRole", String(x.contactRole || "").trim()],
     ["billingEmail", String(x.billingEmail || "").trim()],
+    [["instagram", "instagramHandle"], String(x.instagram || "").trim()],
     ["logoUrl", /^https?:/i.test(x.logo || "") ? x.logo : ""],
     [["phone", "mobile", "contactPhone"], phone && !(user && user.phone) ? "+91" + phone : ""],
   ]);
@@ -616,6 +617,9 @@ function mapMe(b, u, x = {}) {
     /* the server's logo, else the one uploaded from this device (TODO(backend): keep logoUrl on /v1/brands/me/) */
     logo: b.logoUrl || x.logo || null,
     website: String(b.website || ""),
+    /* TODO(backend): store the brand's Instagram username ("instagram" on /v1/brands/me/). Until GET returns it, kept
+       on this device. */
+    instagram: String(b.instagram || b.instagramHandle || x.instagram || "").replace(/^@/, ""),
     industry: String(b.industry || ""),
     city: city || x.city || prev.city || "",
     state: state || x.state || GST_STATE[String(b.stateCode || "")] || prev.state || "",
@@ -1207,6 +1211,7 @@ export const brandApi = {
       contactName: String(me.name || "").trim(),
       contactRole: String(me.role || "").trim(),
       billingEmail: String(me.billing?.email || "").trim(),
+      instagram: String(me.instagram || "").trim(),
     });
     const put = (keys, v) => {
       const k = keys.find(n => brandKeys.has(n));
@@ -1217,6 +1222,7 @@ export const brandApi = {
     put(["contactName"], String(me.name || "").trim());
     put(["contactRole"], String(me.role || "").trim());
     put(["billingEmail"], String(me.billing?.email || "").trim());
+    put(["instagram", "instagramHandle"], String(me.instagram || "").trim());
     if (!me.logo) {
       ex().set({ logo: "" });
       put(["logoUrl"], "");

@@ -25,6 +25,7 @@ import {
   fmtMobile,
   fmtMobileInput,
   href,
+  igHandle,
   mobileDigits,
   initial,
   todayISO,
@@ -130,6 +131,7 @@ function freshDraft() {
     logo: pre ? me.logo : null,
     brand: pre ? me.brand : "",
     website: pre ? me.website : "",
+    instagram: pre && me.instagram ? "@" + me.instagram : "",
     industry: pre ? me.industry : "",
     name: pre ? me.name : "",
     role: pre ? me.role || "" : "",
@@ -217,6 +219,7 @@ function Setup() {
       ? [
           ["brand", V.brand(val("brand"))],
           ["website", V.website(val("website"))],
+          ["instagram", V.instagram(val("instagram"))],
           ["industry", V.industry(val("industry"))],
           ["name", V.person(val("name"))],
           ["mobile", V.mobile(val("mobile"))],
@@ -253,6 +256,7 @@ function Setup() {
             .trim()
             .replace(/^https?:\/\//i, "")
             .replace(/\/$/, "");
+          me.instagram = igHandle(D.instagram) || "";
           me.industry = D.industry;
           me.name = D.name.trim().replace(/\s+/g, " ");
           me.role = D.role.trim();
@@ -354,6 +358,7 @@ function Setup() {
                       Object.assign(D, {
                         brand: m.brand,
                         website: m.website,
+                        instagram: m.instagram ? "@" + m.instagram : "",
                         industry: m.industry,
                         name: m.name,
                         role: m.role,
@@ -425,16 +430,38 @@ function Setup() {
                       onChange={e => put("website")(e.target.value)}
                     />
                   </Field>
-                  <Field p="su" id="industry" label="Industry" err={errs.industry}>
-                    <Select
-                      id="su-industry"
-                      list={INDUSTRIES}
-                      value={val("industry")}
-                      onChange={put("industry")}
-                      invalid={inv("industry")}
+                  <Field
+                    p="su"
+                    id="instagram"
+                    label={
+                      <>
+                        Instagram <Opt />
+                      </>
+                    }
+                    err={errs.instagram}
+                  >
+                    <input
+                      className="input"
+                      id="su-instagram"
+                      spellCheck="false"
+                      autoCapitalize="off"
+                      autoComplete="off"
+                      value={val("instagram")}
+                      placeholder="@mirevo"
+                      aria-invalid={inv("instagram")}
+                      onChange={e => put("instagram")(e.target.value)}
                     />
                   </Field>
                 </div>
+                <Field p="su" id="industry" label="Industry" err={errs.industry}>
+                  <Select
+                    id="su-industry"
+                    list={INDUSTRIES}
+                    value={val("industry")}
+                    onChange={put("industry")}
+                    invalid={inv("industry")}
+                  />
+                </Field>
                 <div className="profile-two">
                   <Field p="su" id="name" label="Contact person" err={errs.name}>
                     <input
@@ -793,6 +820,7 @@ function EditSheet({ toBilling, close, done }) {
     logo: me.logo || null,
     brand: me.brand || "",
     website: me.website || "",
+    instagram: me.instagram ? "@" + me.instagram : "",
     industry: me.industry || "",
     about: me.about || "",
     state: me.state || "",
@@ -836,6 +864,7 @@ function EditSheet({ toBilling, close, done }) {
     const bad = [
       ["brand", V.brand(f.brand)],
       ["website", V.website(f.website)],
+      ["instagram", V.instagram(f.instagram)],
       ["industry", V.industry(f.industry)],
       ["state", f.state ? "" : "Choose your state or union territory."],
       ["city", !f.state ? "" : f.city === "" ? "Choose your city." : V.city(cityVal())],
@@ -863,6 +892,7 @@ function EditSheet({ toBilling, close, done }) {
         .trim()
         .replace(/^https?:\/\//i, "")
         .replace(/\/$/, "");
+      m.instagram = igHandle(f.instagram) || "";
       m.industry = f.industry;
       m.about = f.about.trim();
       m.city = cityVal().trim();
@@ -945,16 +975,33 @@ function EditSheet({ toBilling, close, done }) {
           >
             {text("website", { inputMode: "url", spellCheck: "false", autoCapitalize: "off" })}
           </Field>
-          <Field p="pe" id="industry" label="Industry" err={errs.industry}>
-            <Select
-              id="pe-industry"
-              list={industries}
-              value={f.industry}
-              onChange={put("industry")}
-              invalid={inv("industry")}
-            />
+          <Field
+            p="pe"
+            id="instagram"
+            label={
+              <>
+                Instagram <Opt />
+              </>
+            }
+            err={errs.instagram}
+          >
+            {text("instagram", {
+              spellCheck: "false",
+              autoCapitalize: "off",
+              autoComplete: "off",
+              placeholder: "@mirevo",
+            })}
           </Field>
         </div>
+        <Field p="pe" id="industry" label="Industry" err={errs.industry}>
+          <Select
+            id="pe-industry"
+            list={industries}
+            value={f.industry}
+            onChange={put("industry")}
+            invalid={inv("industry")}
+          />
+        </Field>
         <div className={`field${errs.about ? " is-err" : ""}`} data-f="about">
           <div className="row between">
             <label className="lab" htmlFor="pe-about">
@@ -1314,13 +1361,22 @@ function Profile({ param, repaint }) {
         <div className="profile-id">
           <p className="t-eyebrow">{["Brand", me.industry, where].filter(Boolean).join(" · ")}</p>
           <h1 className="t-display profile-name">{me.brand}</h1>
-          {me.website ? (
+          {me.website || me.instagram ? (
             <p className="profile-web">
-              <a href={href(me.website)} target="_blank" rel="noopener noreferrer">
-                <Icon n="link" />
-                <span>{me.website}</span>
-                <span className="sr-only">, opens in a new tab</span>
-              </a>
+              {me.website ? (
+                <a href={href(me.website)} target="_blank" rel="noopener noreferrer">
+                  <Icon n="link" />
+                  <span>{me.website}</span>
+                  <span className="sr-only">, opens in a new tab</span>
+                </a>
+              ) : null}
+              {me.instagram ? (
+                <a href={`https://instagram.com/${me.instagram}`} target="_blank" rel="noopener noreferrer">
+                  <Icon n="ig" />
+                  <span>@{me.instagram}</span>
+                  <span className="sr-only"> on Instagram, opens in a new tab</span>
+                </a>
+              ) : null}
             </p>
           ) : null}
           {me.about ? <p className="profile-bio">{me.about}</p> : null}
@@ -1456,6 +1512,10 @@ function Profile({ param, repaint }) {
                 <dd>{me.website ? me.website : "—"}</dd>
               </div>
               <div>
+                <dt>Instagram</dt>
+                <dd>{me.instagram ? "@" + me.instagram : "—"}</dd>
+              </div>
+              <div>
                 <dt>City</dt>
                 <dd>{[me.city, me.state].filter(Boolean).join(", ") || "—"}</dd>
               </div>
@@ -1496,8 +1556,8 @@ function Profile({ param, repaint }) {
               ) : null}
             </dl>
             <p className="t-cap muted">
-              Creators see your brand name, logo, website, industry and city. Never your mobile or billing
-              details.
+              Creators see your brand name, logo, website, Instagram, industry and city. Never your mobile or
+              billing details.
             </p>
           </section>
 

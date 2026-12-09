@@ -62,6 +62,15 @@ export const STATES = [
 ];
 const LIVE = ["funded", "in_progress", "submitted", "revision", "approved"];
 export const href = u => (/^https?:\/\//i.test(u) ? u : "https://" + u);
+/** "@mirevo", "mirevo" or "instagram.com/mirevo" to "mirevo"; null when it isn't an Instagram username or link */
+export const igHandle = v => {
+  v = String(v || "").trim();
+  if (!v) return "";
+  const m =
+    v.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{1,30})\/?(?:\?.*)?$/i) ||
+    v.match(/^@?([A-Za-z0-9._]{1,30})$/);
+  return m ? m[1] : null;
+};
 export const initial = n => (String(n || "").trim()[0] || "B").toUpperCase();
 export const todayISO = () => new Date(L.today().getTime() + 198e5).toISOString().slice(0, 10);
 export const fmtMobile = d => (d ? "+91 " + String(d).slice(0, 5) + " " + String(d).slice(5) : "");
@@ -114,6 +123,9 @@ export const V = {
       return "That doesn't look like a website. Try mirevo.in.";
     }
   },
+  /* optional: many brands promote on Instagram first */
+  instagram: v =>
+    igHandle(v) === null ? "Use your brand's Instagram username, like @mirevo, or its profile link." : "",
   industry: v => (v ? "" : "Choose the industry closest to yours."),
   legal: v => {
     v = v.trim();

@@ -46,6 +46,12 @@
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
+/* website and Instagram side by side, wrapping on a phone */
+.profile-web {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
 .profile-web a {
   display: inline-flex;
   align-items: center;

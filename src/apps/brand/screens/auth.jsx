@@ -644,7 +644,8 @@ function openDoc(kind) {
           <ul>
             <li>Your email and mobile are used for sign-in, verification and payment alerts.</li>
             <li>
-              Creators see your brand name, logo, website and industry. Never your mobile or billing details.
+              Creators see your brand name, logo, website, Instagram and industry. Never your mobile or
+              billing details.
             </li>
             <li>Chat with a creator opens only after you pay into escrow.</li>
           </ul>

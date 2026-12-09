@@ -21,6 +21,7 @@ window.LLD_DATA = {
     mobile: "9820012345",
     logo: null,
     website: "mirevo.in",
+    instagram: "mirevo.skin",
     industry: "Skincare",
     city: "Mumbai",
     state: "Maharashtra",

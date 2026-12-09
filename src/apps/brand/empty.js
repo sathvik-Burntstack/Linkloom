@@ -11,6 +11,7 @@ window.LLD_DATA = {
     mobile: "",
     logo: null,
     website: "",
+    instagram: "",
     industry: "",
     city: "",
     state: "",
