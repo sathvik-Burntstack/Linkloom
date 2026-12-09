@@ -638,34 +638,90 @@
   width: 36px;
   height: 36px;
 }
-/* this page uses the width of a big monitor (other pages keep --view-max), and the filter column is slimmer */
+/* this page uses the width of a big monitor (other pages keep --view-max) */
 .view:has(.creators-layout) {
   max-width: max(var(--view-max), 1680px);
 }
-@media (min-width: 1181px) {
-  .creators-layout {
-    grid-template-columns: 264px minmax(0, 1fr);
-    gap: 28px;
-  }
+
+/* ---------- computers: the cards get the whole width ----------
+   The filters live in a panel that slides over the page from the right (the Filters button in the bar; active
+   filters stay in view as chips under it), and the All / Saved tabs sit in the bar, so the page opens on creators. */
+.creators-scrim {
+  display: none;
 }
-/* small laptops and tablets on their side (901-1180): the filters fold behind the Filters button, like on a
-   phone, so the cards get the whole width (two or three across instead of one); opened, they are a column again */
-@media (max-width: 1180px) and (min-width: 901px) {
-  .creators-layout:not(:has(.creators-filters.is-open)) {
+@media (min-width: 901px) {
+  .creators-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
   .creators-filters:not(.is-open) {
     display: none;
   }
-  .creators-ftoggle,
-  .creators-f-done {
+  .creators-filters.is-open {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 61;
+    width: min(400px, calc(100vw - 24px));
+    max-height: none;
+    padding: 24px 20px 0;
+    background: var(--ll-paper);
+    box-shadow: var(--ll-shadow-pin);
+    animation: creatorsPanel 0.32s var(--ll-ease) both;
+  }
+  .creators-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(10 10 15 / 0.32);
+    animation: creatorsScrim 0.25s both;
+  }
+  .creators-ftoggle {
     display: inline-flex;
   }
   .creators-f-done {
+    display: inline-flex;
+    position: sticky;
+    bottom: 0;
     width: 100%;
+    margin-top: auto;
+    box-shadow: 0 -16px 16px var(--ll-paper);
+    margin-bottom: 16px;
+  }
+  .creators-bar .creators-tabs {
+    margin: 0 8px 0 0;
+  }
+  .creators-list,
+  .creators-list--3 {
+    grid-template-columns: repeat(auto-fill, minmax(min(252px, 100%), 1fr));
+    gap: 20px;
+  }
+  .creators-list .creators-card {
+    padding: 16px 18px 10px;
+  }
+  .creators-list .creators-acts {
+    padding-top: 8px;
   }
 }
-
+@keyframes creatorsPanel {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes creatorsScrim {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .creators-filters.is-open,
+  .creators-scrim {
+    animation: none;
+  }
+}
 /* computers: the page stays put (title, search, filters) and only the creator cards scroll, in their own pane. --cr-top
    is where the layout starts (creators-list.jsx measures it). The filters scroll on their own when they are taller
    than the window. Phones keep the normal page scroll: their filters open as a sheet. */
@@ -697,15 +753,6 @@
     z-index: 2;
     padding-block: 4px 12px;
     background: var(--ll-paper);
-  }
-}
-@media (max-width: 1180px) and (min-width: 901px) {
-  .creators-layout {
-    grid-template-columns: 256px minmax(0, 1fr);
-    gap: 24px;
-  }
-  .creators-filters {
-    padding: 24px 16px;
   }
 }
 @media (max-width: 900px) {

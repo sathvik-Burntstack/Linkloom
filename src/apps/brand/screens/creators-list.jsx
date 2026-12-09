@@ -4,7 +4,7 @@
    behind "More filters", which opens by itself when one of them is set.
    The creator cards (kit.jsx) are drawn once, wired by the kit (save, cart, hide, swipe, keys) and then shown, hidden
    and re-ordered in place; their ER and price lines follow the filters. */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Icon, Lq } from "@/shared/react/view";
 import { CREATOR_LANGUAGES } from "@/shared/creator-languages";
@@ -263,6 +263,20 @@ function AllCreators() {
     all = s.creators;
   const [, redraw] = useState(0);
   const [fOpen, setFOpen] = useState(false);
+  const closeFilters = () => {
+    flushSync(() => setFOpen(false));
+    if (!matchMedia("(min-width: 901px)").matches) {
+      const top = root.current.querySelector(".creators-bar").getBoundingClientRect().top + scrollY - 80;
+      window.scrollTo({ top: Math.max(0, top), behavior: L.RM ? "auto" : "smooth" });
+    }
+    toggleEl.current && toggleEl.current.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!fOpen) return;
+    const esc = e => e.key === "Escape" && !e.defaultPrevented && closeFilters();
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [fOpen]);
   /* the line under the list: the hidden count, or a note after hiding ({ undo: id }) or undoing ("back") */
   const note = useRef(null);
   const root = useRef(null),
@@ -534,8 +548,9 @@ function AllCreators() {
           />
         </div>
       </header>
-      <Tabs mode="all" />
       <div className="creators-layout">
+        {/* computers: the filters are a panel over the page (creators.css); a click outside or Esc closes it */}
+        {fOpen ? <div className="creators-scrim" aria-hidden="true" onClick={closeFilters}></div> : null}
         <aside
           className={`creators-filters${fOpen ? " is-open" : ""}`}
           id="crFilters"
@@ -787,17 +802,7 @@ function AllCreators() {
               </p>
             </Acc>
           </div>
-          <Lq
-            className="lq-p creators-f-done"
-            data-done=""
-            onClick={() => {
-              flushSync(() => setFOpen(false));
-              const top =
-                root.current.querySelector(".creators-bar").getBoundingClientRect().top + scrollY - 80;
-              window.scrollTo({ top: Math.max(0, top), behavior: L.RM ? "auto" : "smooth" });
-              toggleEl.current.focus({ preventScroll: true });
-            }}
-          >
+          <Lq className="lq-p creators-f-done" data-done="" onClick={closeFilters}>
             {vis.length
               ? `Show ${vis.length} ${vis.length === 1 ? "creator" : "creators"}`
               : "No matches yet"}
@@ -806,6 +811,7 @@ function AllCreators() {
 
         <section className="creators-results" aria-label="Creators">
           <div className="creators-bar">
+            <Tabs mode="all" />
             <p className="creators-count" id="crCount" aria-live="polite">
               <b>{vis.length}</b> of {all.length} {all.length === 1 ? "creator" : "creators"} ·{" "}
               {ui.sort === "match" ? "Best match first" : SORTS[ui.sort]}
