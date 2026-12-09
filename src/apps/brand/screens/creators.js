@@ -3,7 +3,6 @@
    Owner: Builder B. View state lives in LLD_DATA.ui.creators (and a sessionStorage copy, in try/catch).
    Classes are .creators-*; styles in creators.css. */
 import { rateList as listRates, lowestRate, hasRates, RATE_ON_REQUEST } from "./creator-rates";
-import { storedUser } from "@/shared/api/client";
 
 (() => {
   const L = window.LLD,
@@ -48,20 +47,9 @@ import { storedUser } from "@/shared/api/client";
     gender: "",
     age: "",
     sort: "match",
-    hidden: [],
-    showHidden: false,
     more: false,
   };
   const SS_KEY = "ll.b.creatorsUI";
-  /* Hidden creators last beyond the tab (they were in sessionStorage only, so they came back in every new tab): kept
-     per account on this device, read once the account is known (not at load, when the stored user may be stale).
-     The account's list on the server (GET/PUT /v1/brands/me/hidden-creators/, live.js) is merged into this copy at
-     sign-in and every change is sent back, so it follows the brand to other devices. */
-  const hiddenKey = () => {
-    const u = storedUser();
-    return `ll-b-hidden-creators-${(u && u.id) || "guest"}`;
-  };
-  const hiddenRead = new WeakMap(); // view state object -> the key its hidden list was read from
   function ensure() {
     const s = S();
     s.ui = s.ui || {};
@@ -71,17 +59,9 @@ import { storedUser } from "@/shared/api/client";
     Object.keys(UI0).forEach(k => {
       if (!(k in u)) u[k] = Array.isArray(UI0[k]) ? [] : UI0[k];
     });
-    ["cats", "content", "hidden"].forEach(k => {
+    ["cats", "content"].forEach(k => {
       if (!Array.isArray(u[k])) u[k] = [];
     });
-    const hk = hiddenKey();
-    if (hiddenRead.get(u) !== hk) {
-      hiddenRead.set(u, hk);
-      try {
-        const raw = localStorage.getItem(hk);
-        if (raw) u.hidden = JSON.parse(raw).filter(x => typeof x === "string");
-      } catch (e) {}
-    }
     return s;
   }
   ensure();
@@ -89,14 +69,19 @@ import { storedUser } from "@/shared/api/client";
     const raw = sessionStorage.getItem(SS_KEY);
     if (raw) Object.assign(S().ui.creators, JSON.parse(raw));
   } catch (e) {}
+  /* brands can't hide creators any more (2026-12-09): forget any list kept from before, so everyone shows */
+  delete S().ui.creators.hidden;
+  delete S().ui.creators.showHidden;
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.startsWith("ll-b-hidden-creators-"))
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
   const persist = () => {
     try {
       const { scrollY, ...keep } = S().ui.creators;
       sessionStorage.setItem(SS_KEY, JSON.stringify(keep));
-      localStorage.setItem(hiddenKey(), JSON.stringify(keep.hidden || []));
     } catch (e) {}
-    /* and to the brand's account, so the list follows it to other devices (live.js saveHidden) */
-    if (L.live && L.live.saveHidden) L.live.saveHidden(S().ui.creators.hidden || []);
   };
 
   /* ---------- lookups and numbers ---------- */
@@ -254,8 +239,8 @@ import { storedUser } from "@/shared/api/client";
     });
   }
 
-  /* wire every card inside root: buttons, swipe (right = save, left = hide), press, keys S / C / H */
-  function wire(root, { onHide, onUnhide, onFav } = {}) {
+  /* wire every card inside root: buttons, swipe right = save, press, keys S / C (brands can't hide creators) */
+  function wire(root, { onFav } = {}) {
     const detach = [];
     const onClick = e => {
       const k = e.target.closest(".creators-card");
@@ -273,12 +258,6 @@ import { storedUser } from "@/shared/api/client";
           addToCart(id, e.target.closest("[data-cart]"));
           syncCard(root, id);
         }
-      } else if (e.target.closest(".creators-unhide")) {
-        e.preventDefault();
-        onUnhide && onUnhide(id, k);
-      } else if (e.target.closest(".creators-hide")) {
-        e.preventDefault();
-        onHide && onHide(id, k);
       }
     };
     root.addEventListener("click", onClick);
@@ -298,9 +277,6 @@ import { storedUser } from "@/shared/api/client";
           addToCart(id, k.querySelector("[data-cart]"));
           syncCard(root, id);
         }
-      } else if (key === "h" && onHide && k.querySelector(".creators-hide")) {
-        e.preventDefault();
-        onHide(id, k);
       }
     };
     root.addEventListener("keydown", onKey);
@@ -312,9 +288,6 @@ import { storedUser } from "@/shared/api/client";
         rightLabel: "Save",
         rightIcon: "bookmark",
         rightTone: "coral",
-        ...(onHide && k.querySelector(".creators-hide")
-          ? { leftLabel: "Hide", leftIcon: "close", leftTone: "ink", onLeft: () => onHide(id, k) }
-          : {}),
         hint: k === root.querySelector(".creators-card"),
         onRight: () => {
           const on = toggleFav(id, true);

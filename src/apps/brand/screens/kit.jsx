@@ -2,7 +2,7 @@
    - from the brief and deal kit (LLD.bk, jobs.js): Glyph, Cav, Ver, CrChip, StatusPill, JobMini, CrMini
    - from the creator kit (LLD.ck, creators.js): CkGlyph, CrAvatar, VerBadge, AvailPill, HeartBtn, CartLabel and the
      creator card used by Find creators and Saved creators.
-   The cards are drawn once and kept: the kit's wiring (save, cart, hide, swipe) changes them directly. Their ER and
+   The cards are drawn once and kept: the kit's wiring (save, cart, swipe to save) changes them directly. Their ER and
    price lines follow the Find creators filters through refreshCardLines(). */
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
@@ -190,7 +190,7 @@ const CardPrice = ({ c, content }) => {
 };
 
 /** order on the card: name and badge, niches, followers, engagement and rating, then the from-price */
-export function CreatorCard({ c, ctx, hide, platform, content }) {
+export function CreatorCard({ c, ctx, platform, content }) {
   const K = L().ck,
     P = K.PLAT;
   const tid = `cc-${ctx || "x"}-${c.id}`;
@@ -253,23 +253,6 @@ export function CreatorCard({ c, ctx, hide, platform, content }) {
         </Lq>
         <span className="creators-acts-grow"></span>
         <HeartBtn c={c} />
-        {hide === false ? null : (
-          <button
-            className="ibtn creators-hide"
-            type="button"
-            aria-label={`Hide: ${c.name}`}
-            title="Hide (or swipe left)"
-          >
-            <Icon n="close" />
-          </button>
-        )}
-        {/* shown in place of ✕ while the creator is hidden (creators.css .is-hidden-c) */}
-        {hide === false ? null : (
-          <Lq className="lq-s lq-sm creators-unhide" aria-label={`Unhide: ${c.name}`}>
-            <Icon n="eye" className="ic" />
-            Unhide
-          </Lq>
-        )}
       </div>
     </article>
   );

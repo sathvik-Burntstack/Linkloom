@@ -602,66 +602,6 @@ async function sendDeviceCopies(bme, x, user) {
   if (Object.keys(body).length) await patchWhatFits("/v1/brands/me/", body);
 }
 
-/* ---------- hidden creators: GET / PUT /v1/brands/me/hidden-creators/ (the whole list each time) ----------
-   The brand's hidden list follows the account to every device. Creators hidden on this device before the server
-   kept the list are added to it once. A copy stays on the device (screens/creators.js) for when the server can't
-   be reached. */
-/* the list in whatever shape the server sends it: ["id", …], [{ id } | { creatorId } | { creator }], or an object
-   holding such a list (creatorIds, results, …); null when it can't be read, so nothing is ever sent over it */
-const hiddenIds = v => {
-  const a = Array.isArray(v)
-    ? v
-    : v && typeof v === "object"
-      ? v.creatorIds || v.results || Object.values(v).find(Array.isArray)
-      : null;
-  if (!Array.isArray(a)) return null;
-  return [
-    ...new Set(
-      a
-        .map(r =>
-          r && typeof r === "object"
-            ? String(r.creatorId ?? (r.creator != null ? idOf(r.creator) : r.id) ?? "")
-            : String(r),
-        )
-        .filter(Boolean),
-    ),
-  ];
-};
-const hiddenKey = () => `ll-b-hidden-creators-${userId || "guest"}`;
-let hiddenServer = false,
-  hiddenSent = "",
-  hiddenT = 0;
-function syncHidden(row) {
-  if (row == null) return; // no endpoint: the device copy stays in charge
-  const server = hiddenIds(row);
-  if (!server) return; // a shape we can't read: never overwrite the account's list
-  hiddenServer = true;
-  let device = [];
-  try {
-    device = JSON.parse(localStorage.getItem(hiddenKey()) || "[]").filter(x => typeof x === "string");
-  } catch {
-    /* storage blocked */
-  }
-  const all = [...new Set([...server, ...device])];
-  hiddenSent = JSON.stringify([...server].sort());
-  const u = S().ui && S().ui.creators;
-  if (u) u.hidden = all;
-  try {
-    localStorage.setItem(hiddenKey(), JSON.stringify(all));
-  } catch {
-    /* storage blocked */
-  }
-  if (all.length !== server.length) saveHiddenNow(all);
-}
-function saveHiddenNow(ids) {
-  const key = JSON.stringify([...ids].sort());
-  if (key === hiddenSent) return;
-  hiddenSent = key;
-  api("/v1/brands/me/hidden-creators/", { method: "PUT", body: { creatorIds: ids } }).catch(() => {
-    hiddenSent = ""; // try again with the next change
-  });
-}
-
 function mapMe(b, u, x = {}) {
   const prev = S().me;
   const [city, state] = splitLocation(b.location || b.city);
@@ -809,13 +749,11 @@ export async function loadBrand() {
     settle(apiAll("/v1/lists/"), [], "lists", errors),
     /* pitches: null until the backend has the endpoint (then the Pitches screen says it opens soon) */
     apiAll("/v1/brands/me/pitches/").catch(() => null),
-    /* hidden creators: null when the endpoint can't be reached (then the copy on this device is used) */
-    api("/v1/brands/me/hidden-creators/").catch(() => null),
   ]);
   const user = await me;
   userId = user.id;
   if (user.role !== "brand") return user;
-  const [bme, kyc, creators, camps, offers, orders, convs, notifs, lists, pitchRows, hiddenRow] = await wave;
+  const [bme, kyc, creators, camps, offers, orders, convs, notifs, lists, pitchRows] = await wave;
   brandId = String(bme.id || "");
   brandKeys = new Set(Object.keys(bme || {}));
   /* only this brand's own briefs: the list endpoint may also return other brands' open briefs */
@@ -884,7 +822,6 @@ export async function loadBrand() {
   favListId = favList.id;
   if (errors.length) console.warn("Some sections could not load:", errors.join(", "));
   void sendDeviceCopies(bme, x, user);
-  syncHidden(hiddenRow);
   startLive();
   wireLive();
   return user;
@@ -1285,12 +1222,6 @@ export const brandApi = {
       put(["logoUrl"], "");
     }
     await api("/v1/brands/me/", { method: "PATCH", body });
-  },
-  /** Called on every change to the hidden list (screens/creators.js persist): sent shortly after, once per change. */
-  saveHidden(ids) {
-    if (!hiddenServer) return;
-    clearTimeout(hiddenT);
-    hiddenT = setTimeout(() => saveHiddenNow([...ids]), 400);
   },
   async uploadLogo(file) {
     const url = (await uploadFile("brand_logo", file)).url;

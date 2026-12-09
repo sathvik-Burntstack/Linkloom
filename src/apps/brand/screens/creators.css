@@ -224,19 +224,6 @@
 .creators-fav[aria-pressed="true"] svg path {
   fill: currentColor;
 }
-/* a hidden creator (shown with "Show"): faded, except the actions row, where Unhide takes the place of ✕ */
-.creators-card.is-hidden-c > :not(.creators-acts) {
-  opacity: 0.55;
-}
-.creators-unhide {
-  display: none;
-}
-.creators-card.is-hidden-c .creators-unhide {
-  display: inline-flex;
-}
-.creators-card.is-hidden-c .creators-hide {
-  display: none;
-}
 
 /* ---------- head, tabs ---------- */
 .creators-head {

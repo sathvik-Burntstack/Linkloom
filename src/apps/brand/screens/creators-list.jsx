@@ -2,7 +2,7 @@
    Mirrors the creator app's Find briefs screen: filter column, cards, sort, hide with undo, swipe, keyboard keys.
    The filter column shows the four filters brands use most (category, platform, followers, price); the rest sit
    behind "More filters", which opens by itself when one of them is set.
-   The creator cards (kit.jsx) are drawn once, wired by the kit (save, cart, hide, swipe, keys) and then shown, hidden
+   The creator cards (kit.jsx) are drawn once, wired by the kit (save, cart, swipe to save, keys) and then shown, hidden
    and re-ordered in place; their ER and price lines follow the filters. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -123,9 +123,8 @@ const keep = (c, ui, skip) => catOk(c, ui, skip) && passes(c, Object.assign({}, 
 
 function filtered(ui) {
   const k = K();
-  let list = S().creators.filter(c => keep(c, ui));
-  const hiddenCount = list.filter(c => ui.hidden.includes(c.id)).length;
-  if (!ui.showHidden) list = list.filter(c => !ui.hidden.includes(c.id));
+  /* every creator stays in the list: brands can't hide creators (removed 2026-12-09) */
+  const list = S().creators.filter(c => keep(c, ui));
   const by =
     {
       match: (a, b) => k.score(b) - k.score(a),
@@ -135,7 +134,7 @@ function filtered(ui) {
         ((k.fromRate(a, ui.content) || {}).price || 9e12) - ((k.fromRate(b, ui.content) || {}).price || 9e12),
       rating: (a, b) => (b.rating || 0) - (a.rating || 0) || b.reviews - a.reviews,
     }[ui.sort] || ((a, b) => k.score(b) - k.score(a));
-  return { list: list.sort(by), hiddenCount };
+  return { list: list.sort(by) };
 }
 
 /* the chips above the results: one per active filter, each removable */
@@ -277,7 +276,7 @@ function AllCreators() {
     addEventListener("keydown", esc);
     return () => removeEventListener("keydown", esc);
   }, [fOpen]);
-  /* the line under the list: the hidden count, or a note after hiding ({ undo: id }) or undoing ("back") */
+  /* a note kept between redraws (set through apply's second argument) */
   const note = useRef(null);
   const root = useRef(null),
     listEl = useRef(null),
@@ -317,7 +316,6 @@ function AllCreators() {
       ids = vis.map(c => c.id);
     cards.current.forEach((k, id) => {
       k.hidden = !ids.includes(id);
-      k.classList.toggle("is-hidden-c", ui.hidden.includes(id));
     });
     ids.forEach(id => listEl.current.append(cards.current.get(id)));
     if (lines) refreshCardLines();
@@ -339,23 +337,12 @@ function AllCreators() {
     apply();
   };
   const toggleIn = (k, v) => set(k, ui[k].includes(v) ? ui[k].filter(x => x !== v) : [...ui[k], v]);
-  const hide = id => {
-    if (ui.hidden.includes(id)) return; // already hidden: its button reads Unhide
-    ui.hidden.push(id);
-    apply(true, { undo: id });
-  };
-  /* Unhide on a hidden card (shown with "Show"): back to a normal card, and off the hidden list for good */
-  const unhide = id => {
-    ui.hidden = ui.hidden.filter(x => x !== id);
-    if (!ui.hidden.length) ui.showHidden = false;
-    apply(true, "back");
-  };
 
   useLayoutEffect(() => {
     first.current = false;
     const list = listEl.current;
     cards.current = new Map(L.$$(".creators-card", list).map(k => [k.dataset.id, k]));
-    const wired = K().wire(list, { onHide: hide, onUnhide: unhide, onFav: () => redraw(x => x + 1) });
+    const wired = K().wire(list, { onFav: () => redraw(x => x + 1) });
     placeCards(false);
     K().persist();
     K().mo("stagger", L.$$(".creators-card:not([hidden])", list));
@@ -430,7 +417,7 @@ function AllCreators() {
   ]).filter(city => city !== "India");
   if (ui.city && !cities.includes(ui.city)) ui.city = "";
 
-  const { list: vis, hiddenCount } = filtered(ui);
+  const { list: vis } = filtered(ui);
   const act = actives(ui),
     n = act.length,
     nMore = act.filter(a => isMore(a.k)).length,
@@ -462,9 +449,7 @@ function AllCreators() {
     who: [ui.gender && lab(GENDERS, ui.gender), ui.age && lab(AGES, ui.age)].filter(Boolean).join(", "),
   };
   const best = empty
-    ? act
-        .map(a => ({ a, n: S().creators.filter(c => keep(c, ui, a.k) && !ui.hidden.includes(c.id)).length }))
-        .sort((x, y) => y.n - x.n)[0]
+    ? act.map(a => ({ a, n: S().creators.filter(c => keep(c, ui, a.k)).length })).sort((x, y) => y.n - x.n)[0]
     : null;
   const removeChip = (k, btn) => {
     const a = actives(ui).find(x => x.k === k);
@@ -514,7 +499,6 @@ function AllCreators() {
     clearTimeout(timers.current.p);
     timers.current.p = setTimeout(() => set(k, v), 260);
   };
-  const nt = note.current;
 
   return (
     <div className="view-in creators" ref={root}>
@@ -886,74 +870,31 @@ function AllCreators() {
           </div>
           <div className="empty creators-empty" hidden={!empty}>
             <img src="/assets/step-04-orbit.svg" width="160" height="117" alt="" />
-            {!act.length && hiddenCount && !ui.showHidden ? (
-              /* no filters on: the list is empty only because the brand hid every creator in it */
-              <>
-                <p className="t-h2">You've hidden every creator here.</p>
-                <p className="muted">Hidden creators stay out of your list until you show them again.</p>
-                <Lq className="lq-p" data-showhidden-empty="" onClick={() => set("showHidden", true)}>
-                  Show hidden creators
-                </Lq>
-              </>
-            ) : (
-              <>
-                <p className="t-h2">No creators match all of that.</p>
-                <p className="muted" data-suggest="" data-guest-ok="">
-                  {best && best.n ? (
-                    <>
-                      Removing <b>{best.a.label}</b> brings back {best.n}{" "}
-                      {best.n === 1 ? "creator" : "creators"}.{" "}
-                      <button
-                        className="btn-q"
-                        type="button"
-                        data-off={best.a.k}
-                        onClick={() => removeChip(best.a.k)}
-                      >
-                        Remove it
-                      </button>
-                    </>
-                  ) : (
-                    "Remove a filter or two. Price and availability narrow the list fastest."
-                  )}
-                </p>
-                <Lq className="lq-p" data-clear="" onClick={clear}>
-                  Clear all filters
-                </Lq>
-              </>
-            )}
+            <>
+              <p className="t-h2">No creators match all of that.</p>
+              <p className="muted" data-suggest="" data-guest-ok="">
+                {best && best.n ? (
+                  <>
+                    Removing <b>{best.a.label}</b> brings back {best.n}{" "}
+                    {best.n === 1 ? "creator" : "creators"}.{" "}
+                    <button
+                      className="btn-q"
+                      type="button"
+                      data-off={best.a.k}
+                      onClick={() => removeChip(best.a.k)}
+                    >
+                      Remove it
+                    </button>
+                  </>
+                ) : (
+                  "Remove a filter or two. Price and availability narrow the list fastest."
+                )}
+              </p>
+              <Lq className="lq-p" data-clear="" onClick={clear}>
+                Clear all filters
+              </Lq>
+            </>
           </div>
-          <p className="creators-hidden-line" aria-live="polite">
-            {nt === "back" ? (
-              "Back in your list."
-            ) : nt && nt.undo ? (
-              <>
-                Hidden {L.creator(nt.undo).name}.{" "}
-                <button
-                  className="btn-q"
-                  type="button"
-                  data-undo={nt.undo}
-                  onClick={() => {
-                    ui.hidden = ui.hidden.filter(x => x !== nt.undo);
-                    apply(true, "back");
-                  }}
-                >
-                  Undo
-                </button>
-              </>
-            ) : hiddenCount ? (
-              <>
-                {hiddenCount} hidden {hiddenCount === 1 ? "creator" : "creators"} ·{" "}
-                <button
-                  className="btn-q"
-                  type="button"
-                  data-showhidden=""
-                  onClick={() => set("showHidden", !ui.showHidden)}
-                >
-                  {ui.showHidden ? "Hide them again" : "Show"}
-                </button>
-              </>
-            ) : null}
-          </p>
         </section>
       </div>
     </div>
@@ -970,7 +911,7 @@ function SavedList({ onUnsave }) {
       s.favorites
         .map(L.creator)
         .filter(Boolean)
-        .map(c => <CreatorCard key={c.id} c={c} ctx="saved" hide={false} platform="" content={[]} />),
+        .map(c => <CreatorCard key={c.id} c={c} ctx="saved" platform="" content={[]} />),
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
   useLayoutEffect(() => {
