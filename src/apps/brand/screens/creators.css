@@ -132,6 +132,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* on Instagram and YouTube: four tiles don't fit one row of a card (labels were cut to "Follower", "Ratin"), so
+   they sit two by two */
+.creators-meta:has(> div:nth-child(4)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .creators-meta abbr {
   text-decoration: none;
 }
