@@ -147,7 +147,7 @@ const RatingTxt = ({ c }) =>
       <span className="muted">({c.reviews})</span>
     </>
   ) : (
-    <span className="muted">New</span>
+    <span>—</span>
   );
 
 /** the card's "From ₹x per Reel" line */
@@ -214,18 +214,23 @@ export function CreatorCard({ c, ctx, platform, content }) {
           <p className="creators-handle">{[c.handle, c.city].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
-      {(c.categories || []).length ? <p className="creators-cats">{c.categories.join(" · ")}</p> : null}
+      {/* the categories line stays when there are none, so every card has the same rows */}
+      <p className="creators-cats">{(c.categories || []).length ? c.categories.join(" · ") : "—"}</p>
       <dl className="creators-meta">
-        {c.platforms.map((p, i) => (
-          <div key={i}>
-            <dt title={`${P[p.p].name} ${P[p.p].unit.toLowerCase()}`}>
-              <CkGlyph p={p.p} />
-              <span>{p.p === "youtube" ? "Subs" : "Followers"}</span>
-              <span className="sr-only">{` on ${P[p.p].name}`}</span>
-            </dt>
-            <dd>{fol(p.followers)}</dd>
-          </div>
-        ))}
+        {/* every card shows the same four tiles: Instagram, YouTube, ER, Rating; a platform the creator isn't on reads "—" */}
+        {["instagram", "youtube"].map(k => {
+          const p = (c.platforms || []).find(x => x.p === k);
+          return (
+            <div key={k}>
+              <dt title={`${P[k].name} ${P[k].unit.toLowerCase()}`}>
+                <CkGlyph p={k} />
+                <span>{k === "youtube" ? "Subs" : "Followers"}</span>
+                <span className="sr-only">{` on ${P[k].name}`}</span>
+              </dt>
+              <dd>{fol(p ? p.followers : 0)}</dd>
+            </div>
+          );
+        })}
         <div>
           <dt>
             <abbr title="Engagement rate">ER</abbr>
