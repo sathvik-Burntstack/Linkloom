@@ -1,6 +1,6 @@
 /* setup screen (Builder A): first-login profile setup in four short steps.
    Rules: skip contact fields already verified by sign-in; age is computed from date of birth and under-18s cannot
-   continue; gender optional with prefer-not-to-say; platform metrics are labelled self-reported; bio has a limit and
+   continue; gender required (prefer-not-to-say is an answer); platform metrics are labelled self-reported; bio has a limit and
    counter; one or more languages; city and state only (never an address); photo upload with crop, type and size checks.
    Save lands on the creator's own profile (#profile).
    React screen (see src/shared/react/view.jsx); the shared parts are in setup-kit.jsx. Each paint redraws the step from
@@ -181,6 +181,7 @@ const checks = [
     if (!D.dob) errs.push(["dob", "Enter your date of birth. We use it only to confirm you're 18 or older."]);
     else if (a.msg) errs.push(["dob", a.msg]);
     else if (a.minor) errs.push(["dob", ""]);
+    if (!D.gender) errs.push(["gender", "Choose one. Prefer not to say is fine."]);
     return errs;
   },
   () => {
@@ -387,15 +388,26 @@ function StepYou({ sess, E, redraw, signOut }) {
           </>
         ) : null}
       </div>
-      <fieldset className="setup-fs">
+      <fieldset className={`setup-fs${E.errs.gender != null ? " is-err" : ""}`} data-field="gender">
         <legend className="lab">
-          Gender <span className="setup-opt-l">optional</span>
+          Gender <span className="setup-opt-l">never shown to brands</span>
         </legend>
         <div className="setup-opts">
           {GENDERS.map(g => (
-            <Opt key={g} v={g} on={D.gender === g} onChange={() => (D.gender = g)} />
+            <Opt
+              key={g}
+              v={g}
+              on={D.gender === g}
+              onChange={() => {
+                D.gender = g;
+                E.clear("gender");
+              }}
+            />
           ))}
         </div>
+        <p className="err" aria-live="polite">
+          {E.errs.gender || ""}
+        </p>
       </fieldset>
     </>
   );

@@ -538,7 +538,14 @@ function Profile({ brand, setBrand, edit, repaint }) {
             </div>
             <div>
               <dt>Date of birth</dt>
-              <dd className="num">{me.dob ? LLD.fmtDate(me.dob, { year: true }) + " · " + age : "—"}</dd>
+              <dd className="num">
+                {me.dob ? LLD.fmtDate(me.dob, { year: true }) + " · " + age : "Not added yet"}
+                {me.dob ? null : (
+                  <Lq className="lq-s lq-sm profile-kyc-go" onClick={() => LLD.openProfileEdit("dob")}>
+                    Add date of birth
+                  </Lq>
+                )}
+              </dd>
             </div>
             {/* the ID check is switched off for now (flags.js CREATOR_KYC) */}
             {CREATOR_KYC ? (

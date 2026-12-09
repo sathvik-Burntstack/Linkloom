@@ -4,8 +4,8 @@
      - set up at #setup (name, date of birth 18+, at least one platform, starting price, bio, niche, languages, city);
      - a profile photo (brands see it first);
      - a UPI ID (where Linkloom sends the money).
-   Setup asks for all of it. Accounts made before that may lack the photo or the UPI ID, so Bid and Accept check here
-   and open Edit profile with the missing part marked. */
+   Setup asks for all of it. Accounts made before that may lack the photo, the UPI ID, the date of birth or the gender
+   (both required since 2026-12-09), so Bid and Accept check here and open Edit profile with the missing part marked. */
 import { go } from "./router";
 import { store } from "./store";
 import { here } from "@/shared/addr";
@@ -47,6 +47,8 @@ export const fmtMobileInput = v => {
 export function profileGaps(s = store.s) {
   const gaps = [];
   if (!(s.me && s.me.photo)) gaps.push(["photo", "profile photo"]);
+  if (!(s.me && s.me.dob)) gaps.push(["dob", "date of birth"]);
+  if (!(s.me && s.me.gender)) gaps.push(["gender", "gender"]);
   if (mobileError(s.me && s.me.mobile)) gaps.push(["mobile", "mobile number"]);
   if (!upiOf(s)) gaps.push(["upi", "UPI ID"]);
   return gaps;

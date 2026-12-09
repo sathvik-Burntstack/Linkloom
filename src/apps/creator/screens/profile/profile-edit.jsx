@@ -27,6 +27,21 @@ const href = u => (/^https?:\/\//i.test(u) ? u : "https://" + u);
 const platOf = u =>
   /instagram\.com/i.test(u) ? "instagram" : /youtube\.com|youtu\.be/i.test(u) ? "youtube" : "web";
 const initial = n => (String(n || "").trim()[0] || "?").toUpperCase();
+/* date of birth, checked as in setup: a full date, not in the future, 18 or older (IST day) */
+const todayISO = () => new Date(LLD.today().getTime() + 5.5 * 36e5).toISOString().slice(0, 10);
+const dobMaxISO = () => {
+  const [y, m, d] = todayISO().split("-");
+  return `${+y - 13}-${m}-${m === "02" && d === "29" ? "28" : d}`;
+};
+const dobError = v => {
+  if (!v) return "Enter your date of birth. We use it only to confirm you're 18 or older.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "Enter a full date.";
+  if (v > todayISO()) return "That date is in the future.";
+  const a = LLD.ageFrom(v);
+  if (a > 110) return "Check the year.";
+  if (a < 18) return "You need to be 18 or older to be a creator on Linkloom.";
+  return "";
+};
 
 function Fld({ id, label, help, E, children }) {
   return (
@@ -52,6 +67,7 @@ function EditSheet({ at, close, done }) {
       city: me.city || "",
       region: me.region || "",
       gender: me.gender || "",
+      dob: me.dob || "",
       languages: [...(me.languages || [])],
       categories: [...(me.categories || [])],
       ig: {
@@ -94,15 +110,23 @@ function EditSheet({ at, close, done }) {
       } else if (at === "price" && q("[data-price]")) {
         q("[data-price]").scrollIntoView({ block: "start" });
         q("#pe-price-format").focus({ preventScroll: true });
-      } else if (at === "upi" || at === "photo" || at === "mobile") {
+      } else if (at === "upi" || at === "photo" || at === "mobile" || at === "dob" || at === "gender") {
         const fs = q(`[data-pf="${at}"]`);
-        fs.scrollIntoView({ block: "start" });
-        const first = at === "photo" ? fs.querySelector("[data-pick]") : q("#pe-" + at);
+        /* the date and gender sit mid-form: centred, so their label isn't left under the sheet's header */
+        fs.scrollIntoView({ block: at === "dob" || at === "gender" ? "center" : "start" });
+        const first =
+          at === "photo"
+            ? fs.querySelector("[data-pick]")
+            : at === "gender"
+              ? fs.querySelector("input:checked") || fs.querySelector("input")
+              : q("#pe-" + at);
         first && first.focus({ preventScroll: true });
         const why = {
           upi: "Add your UPI ID to bid and get paid.",
           photo: "Add a profile photo to bid.",
           mobile: "Add your mobile number so our team can reach you.",
+          dob: "Add your date of birth. We use it only to confirm you're 18 or older.",
+          gender: "Choose one. Prefer not to say is fine.",
         };
         flushSync(() => E.show([[at, why[at]]]));
       } else if (at === "langs") {
@@ -173,6 +197,9 @@ function EditSheet({ at, close, done }) {
       errs.push(["city", "Use the city name only, like Pune."]);
     const langs = D.languages;
     if (!langs.length) errs.push(["langs", "Pick at least one language."]);
+    const de = dobError(D.dob);
+    if (de) errs.push(["dob", de]);
+    if (!D.gender) errs.push(["gender", "Choose one. Prefer not to say is fine."]);
     const ig = V.ig(v("ig-handle")),
       yt = V.yt(v("yt-handle"));
     if (ig.e) errs.push(["ig-handle", ig.e]);
@@ -257,6 +284,7 @@ function EditSheet({ at, close, done }) {
       m.languages = langs;
       m.categories = [...D.categories];
       m.gender = D.gender;
+      m.dob = D.dob;
       m.platforms.instagram = plat(
         m.platforms.instagram,
         ig.h ? "@" + ig.h : "",
@@ -314,7 +342,7 @@ function EditSheet({ at, close, done }) {
             platforms: m.platforms,
             upiId: m.upi,
             phone: m.mobile,
-            extras: { gender: m.gender, portfolio: m.portfolio },
+            extras: { dob: m.dob, gender: m.gender, portfolio: m.portfolio },
           }),
         )
         .then(r => {
@@ -499,9 +527,24 @@ function EditSheet({ at, close, done }) {
           {E.errs.cats || ""}
         </p>
       </div>
-      <fieldset className="setup-fs">
+      <Fld id="dob" label="Date of birth" help="Private. Brands never see it." E={E}>
+        <input
+          className="input setup-dob"
+          {...inp("dob", {
+            type: "date",
+            min: "1920-01-01",
+            max: dobMaxISO(),
+            defaultValue: D.dob,
+            onChange: e => {
+              D.dob = e.currentTarget.value;
+              E.clear("dob");
+            },
+          })}
+        />
+      </Fld>
+      <fieldset className={`setup-fs${E.errs.gender != null ? " is-err" : ""}`} data-pf="gender">
         <legend>
-          Gender <span className="setup-opt-l">optional, never shown to brands</span>
+          Gender <span className="setup-opt-l">never shown to brands</span>
         </legend>
         <div className="setup-opts">
           {GENDERS.map(g => (
@@ -511,12 +554,18 @@ function EditSheet({ at, close, done }) {
                 name="pe-gender"
                 value={g}
                 defaultChecked={D.gender === g}
-                onChange={() => (D.gender = g)}
+                onChange={() => {
+                  D.gender = g;
+                  E.clear("gender");
+                }}
               />
               <span>{g}</span>
             </label>
           ))}
         </div>
+        <p className="err" aria-live="polite">
+          {E.errs.gender || ""}
+        </p>
       </fieldset>
       {platRow("ig", "Instagram")}
       {platRow("yt", "YouTube")}
