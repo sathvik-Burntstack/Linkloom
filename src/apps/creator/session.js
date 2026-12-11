@@ -21,6 +21,7 @@ import { promptSignInSheet, showLoadFailed } from "../../shared/react/session-ui
 import { here } from "@/shared/addr";
 import { LOCKED_UNTIL_APPROVED, approved, lockedText } from "./core/kyc-gate";
 import { CREATOR_KYC } from "./flags";
+import { askBasics } from "./screens/profile/basics";
 
 const OPEN_DURING_SETUP = new Set(["setup", "login"]);
 const GUEST_ROUTES = new Set(["home", "jobs", "login"]);
@@ -213,6 +214,8 @@ export function initSession() {
       setTimeout(() => LLD.toast(lockedText(), "shield"), 0);
       return "#home";
     }
+    /* date of birth and gender are required (2026-12-09): a creator missing either is asked on whatever screen opens */
+    setTimeout(askBasics, 0);
     return null;
   });
 

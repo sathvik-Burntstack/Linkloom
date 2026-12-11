@@ -115,8 +115,8 @@ export function Icon({ n, className = "", ...rest }) {
 }
 
 /** A sheet whose body is React: `render(close)` returns the body element (see react/overlays.jsx). */
-export function openReactSheet({ title, wide, render }) {
-  return window.LLD.openSheet({ title, wide, render });
+export function openReactSheet({ title, wide, render, locked }) {
+  return window.LLD.openSheet({ title, wide, render, locked });
 }
 
 /**

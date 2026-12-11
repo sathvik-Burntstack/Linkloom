@@ -2412,6 +2412,7 @@ const startMotion = () => {
     h.addEventListener("pointerdown", e => {
       if (
         !mPhone.matches ||
+        s.hasAttribute("data-locked") || // a sheet that must be answered can't be dragged away
         e.button > 0 ||
         e.target.closest("button,a,input,select,textarea") ||
         nomo(e.target)

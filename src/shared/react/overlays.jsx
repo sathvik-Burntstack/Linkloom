@@ -61,6 +61,7 @@ function Sheet({ e }) {
         role="dialog"
         aria-modal="true"
         aria-label={e.title}
+        data-locked={e.locked ? "" : undefined}
         style={e.wide ? { width: "min(720px,100%)" } : undefined}
         ref={sheet}
         onKeyDown={ev => {
@@ -69,15 +70,17 @@ function Sheet({ e }) {
       >
         <div className="sheet-h">
           <p className="t-h2">{e.title}</p>
-          <button
-            className="ibtn"
-            type="button"
-            data-close=""
-            aria-label="Close"
-            onClick={() => closeSheet()}
-          >
-            <Icon n="close" />
-          </button>
+          {e.locked ? null : (
+            <button
+              className="ibtn"
+              type="button"
+              data-close=""
+              aria-label="Close"
+              onClick={() => closeSheet()}
+            >
+              <Icon n="close" />
+            </button>
+          )}
         </div>
         <div className="sheet-b" ref={body}>
           {e.body}
@@ -89,23 +92,26 @@ function Sheet({ e }) {
 
 /**
  * Opens a sheet. `render(close)` returns its body (a React element); `close(instant)` closes it.
- * Returns { close }.
+ * A `locked` sheet has no Close button, and the scrim, Escape, drag-down and LLD.closeSheet leave it open: only its
+ * own `close` (from render) closes it. Returns { close }.
  */
-export function openSheet({ title, wide, render }) {
-  closeSheet(true);
+export function openSheet({ title, wide, render, locked }) {
+  closeSheet(true, true);
   lastFocus = document.activeElement;
-  const e = { id: ++sheetN, title, wide, body: null, closed: false };
-  e.body = render ? render(closeSheet) : null;
+  const e = { id: ++sheetN, title, wide, locked: !!locked, body: null, closed: false };
+  const close = instant => closeSheet(instant, true);
+  e.body = render ? render(close) : null;
   current = e;
   st.sheets = [...st.sheets, e];
   $("#app").inert = true;
   $("#focusRoot").inert = true;
   draw();
-  return { close: closeSheet };
+  return { close };
 }
 
-export function closeSheet(instant) {
-  if (!current) return;
+/** `force` also closes a locked sheet (its own close does) */
+export function closeSheet(instant, force) {
+  if (!current || (current.locked && !force)) return;
   const e = current;
   current = null;
   e.closed = true;

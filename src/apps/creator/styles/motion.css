@@ -414,6 +414,10 @@ body.mo-dragging {
   .sheet-b {
     padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
   }
+  /* a sheet that must be answered has no drag handle (it can't be dragged away) */
+  .sheet[data-locked] .sheet-h::before {
+    content: none;
+  }
 }
 
 /* toast: settles up with a slight landing; leaves quickly (the icon stitches or pops from motion.js) */

@@ -19,7 +19,15 @@ import {
   V,
   useErrors,
 } from "../setup/setup-kit";
-import { fmtMobileInput, mobileDigits, mobileError, upiError, upiOf } from "../../core/profile-gate";
+import {
+  dobError,
+  dobMaxISO,
+  fmtMobileInput,
+  mobileDigits,
+  mobileError,
+  upiError,
+  upiOf,
+} from "../../core/profile-gate";
 
 const LLD = window.LLD,
   { store } = LLD;
@@ -27,21 +35,6 @@ const href = u => (/^https?:\/\//i.test(u) ? u : "https://" + u);
 const platOf = u =>
   /instagram\.com/i.test(u) ? "instagram" : /youtube\.com|youtu\.be/i.test(u) ? "youtube" : "web";
 const initial = n => (String(n || "").trim()[0] || "?").toUpperCase();
-/* date of birth, checked as in setup: a full date, not in the future, 18 or older (IST day) */
-const todayISO = () => new Date(LLD.today().getTime() + 5.5 * 36e5).toISOString().slice(0, 10);
-const dobMaxISO = () => {
-  const [y, m, d] = todayISO().split("-");
-  return `${+y - 13}-${m}-${m === "02" && d === "29" ? "28" : d}`;
-};
-const dobError = v => {
-  if (!v) return "Enter your date of birth. We use it only to confirm you're 18 or older.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "Enter a full date.";
-  if (v > todayISO()) return "That date is in the future.";
-  const a = LLD.ageFrom(v);
-  if (a > 110) return "Check the year.";
-  if (a < 18) return "You need to be 18 or older to be a creator on Linkloom.";
-  return "";
-};
 
 function Fld({ id, label, help, E, children }) {
   return (
