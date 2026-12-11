@@ -10,6 +10,16 @@
     { "source": "/api/(.*)", "destination": "https://collab-api-ewju.onrender.com/$1" },
     {
       "source": "/:screen(active|bid|bids|campaign|campaigns|cart|chat|creator|creators|earnings|forgot|home|job|jobs|kyc|login|messages|payments|pitches|post|profile|reports|reset|saved|setup|signup|support|work)/:rest*",
+      "has": [{ "type": "query", "key": "as", "value": "brand" }],
+      "destination": "/brand"
+    },
+    {
+      "source": "/:screen(active|bid|bids|campaign|campaigns|cart|chat|creator|creators|earnings|forgot|home|job|jobs|kyc|login|messages|payments|pitches|post|profile|reports|reset|saved|setup|signup|support|work)/:rest*",
+      "has": [{ "type": "query", "key": "as", "value": "creator" }],
+      "destination": "/app"
+    },
+    {
+      "source": "/:screen(active|bid|bids|campaign|campaigns|cart|chat|creator|creators|earnings|forgot|home|job|jobs|kyc|login|messages|payments|pitches|post|profile|reports|reset|saved|setup|signup|support|work)/:rest*",
       "has": [{ "type": "cookie", "key": "ll_app", "value": "brand" }],
       "destination": "/brand"
     },

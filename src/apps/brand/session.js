@@ -14,7 +14,7 @@ import { registerBrandKyc } from "./kyc";
 import { showSkeleton, wireBusyButtons } from "../../shared/ux";
 import { setAccountMenu } from "../../shared/react/account-menu";
 import { promptSignInSheet, showLoadFailed } from "../../shared/react/session-ui";
-import { here } from "@/shared/addr";
+import { dashHref, here, linkHash, navigate } from "@/shared/addr";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the brand runtime is still untyped
 const w = window;
@@ -84,9 +84,9 @@ function guardClicks() {
       if (!s.guest || s.signedIn) return;
       const t = e.target;
       if (t.closest(".sheet, [role=dialog], [data-guest-ok]")) return;
-      const nav = t.closest("a[href^='#']");
+      const nav = t.closest("a[href]");
       if (nav) {
-        const h = (nav.getAttribute("href") || "").replace(/^#/, "");
+        const h = linkHash(nav).replace(/^#/, "");
         if (GUEST_ROUTES.has(h)) return;
       }
       /* searching and filtering the directory is looking, not doing */
@@ -111,7 +111,7 @@ async function enterSignedIn() {
   try {
     const user = await loadBrand();
     if (user.role === "creator") {
-      location.replace("/app#home");
+      location.replace(dashHref("creator", "#home"));
       return false;
     }
     document.documentElement.classList.remove("is-guest");
@@ -138,8 +138,7 @@ async function enterGuest() {
     s.me.brand = "Guest";
     s.me.name = "Not signed in";
   }, "guest");
-  if (!here() || here() === "#home" || here() === "#login")
-    location.replace("#creators");
+  if (!here() || here() === "#home" || here() === "#login") navigate("#creators", true);
   return true;
 }
 

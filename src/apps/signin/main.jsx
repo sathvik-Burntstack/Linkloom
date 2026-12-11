@@ -39,8 +39,8 @@ const COPY = {
     sub: "Bid on brand collabs, do the work, and get paid from escrow the day they approve.",
     btn: "Sign in as a creator",
     create: "Create creator account",
-    dash: "/app#home",
-    setup: "/app#setup",
+    dash: "/home?as=creator",
+    setup: "/setup?as=creator",
     hello: "Opening your creator dashboard",
   },
   brand: {
@@ -48,8 +48,8 @@ const COPY = {
     sub: "Find creators, post a collab, and pay into escrow. Money moves only when you approve the work.",
     btn: "Sign in as a brand",
     create: "Create brand account",
-    dash: "/brand#home",
-    setup: "/brand#setup",
+    dash: "/home?as=brand",
+    setup: "/setup?as=brand",
     hello: "Opening your brand dashboard",
   },
 };

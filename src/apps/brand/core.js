@@ -2,7 +2,7 @@
    Screens live in screens/<name>.js and call LLD.register(). Money is always integer paise. */
 import { mountView, outletNote } from "@/shared/react/view";
 import { closeSheet, openSheet, toast } from "@/shared/react/overlays";
-import { here } from "@/shared/addr";
+import { here, navigate, onRouteChange } from "@/shared/addr";
 
 (() => {
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -84,7 +84,7 @@ import { here } from "@/shared/addr";
     },
   };
 
-  /* ---------- router: #name or #name-param ---------- */
+  /* ---------- router: "#name" or "#name-param" in the code, real addresses (/name/param) in the bar (shared/addr.js) ---------- */
   const views = {};
   let current = null,
     cleanup = null;
@@ -100,7 +100,7 @@ import { here } from "@/shared/addr";
   const go = hash => {
     if (here() === hash) {
       if (booted) route(); // before boot the hash is all there is; boot routes to it (F4)
-    } else location.hash = hash;
+    } else navigate(hash);
   };
   let booted = false,
     routed = false,
@@ -128,16 +128,16 @@ import { here } from "@/shared/addr";
     const guestOk = !!LLD_DATA.session.guest && guestRoutes.has(name) && !param;
     if (v.auth !== false && !LLD_DATA.session.signedIn && !guestOk && name !== "login") {
       if (LLD_DATA.session.guest) {
-        location.replace("#creators");
+        navigate("#creators", true);
         setTimeout(() => LLD.live && LLD.live.promptSignIn && LLD.live.promptSignIn(), 0);
         return;
       }
-      location.replace("#login");
+      navigate("#login", true);
       return;
     }
     const redirect = guard && guard(name);
     if (redirect) {
-      location.replace(redirect);
+      navigate(redirect, true);
       return;
     }
     if (cleanup) {
@@ -186,7 +186,7 @@ import { here } from "@/shared/addr";
   }
   /* While the dashboard is still loading (before boot) a tab click only marks the tab; boot then opens it. Routing that
      early treated a signed-in brand as signed out and sent them to the sign-in page (F4). */
-  addEventListener("hashchange", () => {
+  onRouteChange(() => {
     if (booted) return route();
     const name = parse().name;
     $$("[data-nav]").forEach(a => {

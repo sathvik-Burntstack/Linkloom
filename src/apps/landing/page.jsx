@@ -474,7 +474,7 @@ function Sides() {
                       Withdraw to UPI or bank, the full agreed price
                     </li>{" "}
                   </ul>{" "}
-                  <a className="lq lq-p sd-cta" href="/app#home">
+                  <a className="lq lq-p sd-cta" href="/home?as=creator">
                     Join as a creator
                   </a>{" "}
                 </div>{" "}
@@ -509,7 +509,7 @@ function Sides() {
                       Reports on spend, views and every creator
                     </li>{" "}
                   </ul>{" "}
-                  <a className="lq lq-p sd-cta" href="/brand#home">
+                  <a className="lq lq-p sd-cta" href="/home?as=brand">
                     Start hiring
                   </a>{" "}
                 </div>{" "}
@@ -1109,7 +1109,7 @@ function Platforms() {
                         <p className="pf-bwho">Collab from Mirevo Skincare</p>{" "}
                         <p className="pf-bline">1 Reel · 30–⁠45 s · product in first 3 s · ₹18,000</p>{" "}
                       </div>{" "}
-                      <a className="lq lq-s pf-cta" href="/brand#post">
+                      <a className="lq lq-s pf-cta" href="/post?as=brand">
                         Post a collab like this
                       </a>{" "}
                     </div>{" "}
@@ -1374,7 +1374,7 @@ function Platforms() {
                           4 min review · 60–⁠90 s integration at 0:42–⁠1:30 · ₹45,000
                         </p>{" "}
                       </div>{" "}
-                      <a className="lq lq-s pf-cta" href="/brand#post">
+                      <a className="lq lq-s pf-cta" href="/post?as=brand">
                         Post a collab like this
                       </a>{" "}
                     </div>{" "}
@@ -1655,7 +1655,7 @@ export function Page() {
                 <a className="cur" href="#top" aria-current="page">
                   Home
                 </a>{" "}
-                <a href="/app#home">For creators</a> <a href="/brand#home">For brands</a>{" "}
+                <a href="/home?as=creator">For creators</a> <a href="/home?as=brand">For brands</a>{" "}
                 <a href="#how">
                   How it works <span className="pill coral">6 steps</span>
                 </a>{" "}

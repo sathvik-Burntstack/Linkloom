@@ -1,11 +1,12 @@
-/* router: #name or #name-param */
+/* router: screens are named "#name" or "#name-param" in the code and live at real addresses (/name/param); the
+   History API moves between them (shared/addr.js) */
 import { renderChrome } from "./chrome";
 import { $, $$, liquid } from "./dom";
 import { motion } from "./motion-api";
 import { closeSheet } from "./overlays";
 import { store } from "./store";
 import { mountView, outletNote } from "@/shared/react/view";
-import { here } from "@/shared/addr";
+import { here, navigate, onRouteChange } from "@/shared/addr";
 
 /** Runs when the route changes away. */
 
@@ -30,7 +31,7 @@ const parse = () => {
 export const go = hash => {
   if (here() === hash) {
     if (booted) route(); // before boot the hash is all there is; boot routes to it (F4)
-  } else location.hash = hash;
+  } else navigate(hash);
 };
 /** The route showing now. Null only before the first route has run. */
 export const getCurrent = () => current;
@@ -67,16 +68,16 @@ export function route() {
   const guestOk = !!store.s.session.guest && guestRoutes.has(name) && !param;
   if (v.auth !== false && !store.s.session.signedIn && !guestOk && name !== "login") {
     if (store.s.session.guest) {
-      location.replace("#home");
+      navigate("#home", true);
       setTimeout(() => liveApi()?.promptSignIn?.(), 0);
       return;
     }
-    location.replace("#login");
+    navigate("#login", true);
     return;
   }
   const redirect = guard?.(name);
   if (redirect) {
-    location.replace(redirect);
+    navigate(redirect, true);
     return;
   }
   if (cleanup) {
@@ -125,7 +126,7 @@ export function route() {
 }
 /* While the dashboard is still loading (before boot) a tab click only marks the tab; boot then opens it. Routing that
    early treated a signed-in creator as signed out and sent them to the sign-in page (F4). */
-addEventListener("hashchange", () => {
+onRouteChange(() => {
   if (booted) return route();
   const name = parse().name;
   $$("[data-nav]").forEach(a => {

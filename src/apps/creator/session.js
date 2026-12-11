@@ -18,7 +18,7 @@ import { wireCreatorOffers } from "./live/creator-offers";
 import { showSkeleton, wireBusyButtons } from "../../shared/ux";
 import { setAccountMenu } from "../../shared/react/account-menu";
 import { promptSignInSheet, showLoadFailed } from "../../shared/react/session-ui";
-import { here } from "@/shared/addr";
+import { dashHref, here, linkHash } from "@/shared/addr";
 import { LOCKED_UNTIL_APPROVED, approved, lockedText } from "./core/kyc-gate";
 import { CREATOR_KYC } from "./flags";
 import { askBasics } from "./screens/profile/basics";
@@ -78,10 +78,10 @@ function guardClicks() {
       if (!store.s.session.guest || store.s.session.signedIn) return;
       const t = e.target;
       if (t.closest(".sheet, [role=dialog], [data-guest-ok]")) return;
-      const nav = t.closest("a[data-nav], a[href^='#']");
+      const nav = t.closest("a[href]");
       if (nav) {
-        const name = (nav.getAttribute("href") || "").replace(/^#/, "").split("-")[0];
-        if (GUEST_ROUTES.has(name) && !(nav.getAttribute("href") || "").includes("-")) return;
+        const h = linkHash(nav).replace(/^#/, "");
+        if (GUEST_ROUTES.has(h.split("-")[0]) && !h.includes("-")) return;
       }
       /* searching, filtering and sorting the briefs is looking, not doing */
       if (
@@ -109,7 +109,7 @@ async function enterSignedIn() {
   try {
     const user = await loadCreator(store);
     if (user.role === "brand") {
-      location.replace("/brand" + (here() || "#home")); // the same screen on the brand side, if it has one
+      location.replace(dashHref("brand", here() || "#home")); // the same screen on the brand side, if it has one
       return false;
     }
     document.documentElement.classList.remove("is-guest");
@@ -166,7 +166,7 @@ export function initSession() {
     },
     afterSignIn(user) {
       if (user.role === "brand") {
-        location.href = "/brand" + (here() || "#home");
+        location.href = dashHref("brand", here() || "#home");
         return;
       }
       loading(true);

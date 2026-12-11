@@ -483,7 +483,7 @@ function LoginScreen({ param }) {
       {import.meta.env.VITE_TEST_HOOKS ? null : (
         <p className="auth-switch">
           Are you a creator?{" "}
-          <a className="btn-q" href="/app#login">
+          <a className="btn-q" href="/login?as=creator">
             Creator sign-in
           </a>
         </p>

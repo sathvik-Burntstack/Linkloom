@@ -4,7 +4,7 @@
    React screen (see src/shared/react/view.jsx). */
 import { useEffect, useRef, useState } from "react";
 import { Icon, Lq } from "@/shared/react/view";
-import { here } from "@/shared/addr";
+import { here, navigate } from "@/shared/addr";
 
 const w = window;
 const ID_TYPES = [
@@ -520,7 +520,7 @@ function KycScreen() {
 /** #kyc while the step is off: an old link or bookmark lands on Home instead. */
 function KycOff() {
   useEffect(() => {
-    location.replace("#home");
+    navigate("#home", true);
   }, []);
   return null;
 }
